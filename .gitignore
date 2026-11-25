@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.DS_Store
+logs/*.jsonl
+
+# raw bundle from the DXF generator (large; debug PNGs/logs) and macOS junk
+out_23_es/
+__MACOSX/
+
+# DXFs are large; keep them local (small golden samples can be added with git add -f)
+*.dxf

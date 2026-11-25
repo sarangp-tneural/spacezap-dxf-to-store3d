@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart   # needed by FastAPI for file uploads
+ezdxf
+shapely
+pydantic
+python-dotenv
+anthropic
+pytest
