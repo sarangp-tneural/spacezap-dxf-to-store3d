@@ -94,17 +94,16 @@ def global_message(digest, brand_hint=None, guidelines=None):
     return "\n\n".join(parts)
 
 
-def store_summary(glob):
-    """What the FIXTURES calls need to know about the store-level design, as a short text."""
-    colors = {c["sub_brand"]: c["color"] for c in glob["theme"]["sub_brand_colors"]}
-    return json.dumps({"store_type": glob["store_type"], "brand": glob["brand"]["name"],
-                       "sub_brands": glob["sub_brands"], "sub_brand_colors": colors,
-                       "wall_height_mm": glob["theme"]["wall_height_mm"]})
+def store_summary(design):
+    """What the FIXTURES calls need to know about the store-level design (a v3-shaped dict), as short JSON."""
+    return json.dumps({"store_type": design["store_type"], "brand": design["brand"]["name"],
+                       "sub_brands": design["sub_brands"], "sub_brand_colors": design["theme"]["sub_brand_colors"],
+                       "wall_height_mm": design["theme"]["wall_height_mm"]})
 
 
-def fixtures_message(digest, glob, blocks, brand_hint=None, guidelines=None):
+def fixtures_message(digest, design, blocks, brand_hint=None, guidelines=None):
     """User message for TASK FIXTURES: design exactly `blocks`."""
-    parts = extras(brand_hint, guidelines) + [digest_text(digest), "STORE SUMMARY (decided already): " + store_summary(glob)]
+    parts = extras(brand_hint, guidelines) + [digest_text(digest), "STORE SUMMARY (decided already): " + store_summary(design)]
     parts.append(f"TASK FIXTURES. Design exactly these {len(blocks)} fixture blocks, each with real parts: "
                  + json.dumps(blocks) + ". Reply with the JSON only.")
     return "\n\n".join(parts)

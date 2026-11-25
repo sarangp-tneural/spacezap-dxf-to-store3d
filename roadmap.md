@@ -241,10 +241,10 @@ One script, `tools/poc.py`, runs steps 1–5 on any DXF and writes `scene.json`.
 ---
 
 ### Phase 2 — Design cache (consistency + cost)
-- [ ] **2.1** `cache.py`: save each fixture design to `data/fixture_designs.json` (key = block name) and each brand theme to `data/brand_themes/<brand>.json`.
-- [ ] **2.2** On upload, send Claude only the block names without a cached design; reuse the cached theme for a known brand.
-- [ ] **2.3** `"locked": true` flag for designs I've approved — Claude can't overwrite them.
-- [ ] **2.4** "Regenerate" option that ignores the cache.
+- [x] **2.1** `cache.py`: save each fixture design to `data/fixture_designs.json` (key = block name) and each brand theme to `data/brand_themes/<brand>.json`.
+- [x] **2.2** On upload, send Claude only the block names without a cached design; reuse the cached theme for a known brand.
+- [x] **2.3** `"locked": true` flag for designs I've approved — Claude can't overwrite them.
+- [x] **2.4** "Regenerate" option that ignores the cache.
 
 **Verify:** same DXF twice → second run makes no Claude call and looks identical; a new store only sends its new block names.
 
@@ -318,4 +318,5 @@ Only when asked.
 | 2026-11-25 | 1.5 | scene.py + pipeline.py + tools/poc.py; 313 tests pass on all 17 DXFs. Fixed a 1.1 bug: inner wall outline was kept as a solid slab (aditya, haldwani) |
 | 2026-11-25 | 1.6 | frontend/viewer/parts.js (8 shapes) + tools/poc_view.html; vijay2 and kbagh (no AI) render in headless Chrome |
 | 2026-11-25 | 1.7 | Evaluation on 3 stores x 3 runs (docs/poc_results.md). Found and fixed: Claude stopped after 1 fixture (-> two-stage call, every block required), and returned parts: [] (-> minItems 1). Final: 100% valid fixtures, 0 labelled boxes, ~$0.22 and ~20 s per store. Visual scores pending (user) |
+| 2026-11-25 | 2.1-2.4 | cache.py, cache-aware pipeline, locked flag, regenerate, tools/cache_tool.py; 329 tests. Live: vijay2 6 calls then 0 calls; kbagh (new store) 2 calls, 25/28 designs from cache; no API key still works from the cache |
 | 2026-11-25 | — | Roadmap replaced by v3 (Claude designs fixtures as parts; old 0.2 golden extraction dropped, inspect task renumbered 0.2) |

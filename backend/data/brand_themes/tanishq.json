@@ -1,0 +1,67 @@
+{
+ "brand": {
+  "confidence": 0.55,
+  "id": "tanishq",
+  "name": "Tanishq"
+ },
+ "date": "2026-11-25",
+ "layer_roles": {
+  "1. EE": "fixture",
+  "2. MINIMAL": "fixture",
+  "3. CELEBRATION": "fixture",
+  "4. ETHNIC SILVER": "fixture",
+  "5. REGAL WEDDING": "fixture",
+  "5.POS": "fixture",
+  "6.VM": "fixture",
+  "BDRY": "ignore",
+  "BOARD OUT": "ignore",
+  "BOH": "fixture",
+  "C - DOOR OPENING": "door",
+  "COL": "column",
+  "ELEVATION": "ignore",
+  "GLASS": "glass",
+  "MS": "ignore",
+  "PARTITION": "partition",
+  "Rolling Shutter": "ignore",
+  "STAIRS": "ignore",
+  "Store outline": "outline",
+  "TNAI REF": "ignore",
+  "WALL": "wall",
+  "boh_outline": "zone",
+  "door": "door"
+ },
+ "locked": false,
+ "main_door_block": "doors_d_1500",
+ "store_type": "Jewellery retail store",
+ "sub_brands": [
+  "EE",
+  "MINIMAL",
+  "CELEBRATION",
+  "ETHNIC SILVER",
+  "REGAL WEDDING"
+ ],
+ "theme": {
+  "glass_height_mm": 3000.0,
+  "materials": {
+   "floor": "#d9d2c5",
+   "wall": "#f3ede4"
+  },
+  "signage": {
+   "front_text": "TANISHQ"
+  },
+  "sub_brand_colors": {
+   "CELEBRATION": "#b5651d",
+   "EE": "#2a6f97",
+   "ETHNIC SILVER": "#8d99ae",
+   "MINIMAL": "#b8b8b8",
+   "REGAL WEDDING": "#7b1e3a"
+  },
+  "wall_height_mm": 3200.0
+ },
+ "zones": {
+  "boh_outline": {
+   "floor": "#bfb8ab",
+   "label": "Back of house"
+  }
+ }
+}

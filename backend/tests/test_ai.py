@@ -117,7 +117,8 @@ def test_prompts():
     assert fixture_blocks(DIGEST) == [f"B{i}" for i in range(10)]
     g = global_message({"size": [1, 2]}, brand_hint="hint", guidelines="g")
     assert '"size":[1,2]' in g and "BRAND HINT" in g and "BRAND GUIDELINES" in g and "TASK GLOBAL" in g
-    f = fixtures_message(DIGEST, GLOBAL, ["B1", "B2"])
+    v3 = ai.to_v3(GLOBAL, {})
+    f = fixtures_message(DIGEST, v3, ["B1", "B2"])
     assert "STORE SUMMARY" in f and '["B1", "B2"]' in f and "#112233" in f
 
 

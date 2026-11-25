@@ -45,6 +45,7 @@ def load_settings():
         "api_key": os.getenv("ANTHROPIC_API_KEY") or None,
         "model": os.getenv("CLAUDE_MODEL") or None,
         "log_path": Path(os.getenv("STORE3D_AI_LOG") or ROOT / "logs" / "ai_calls.jsonl"),
+        "cache_dir": Path(os.getenv("STORE3D_CACHE_DIR") or ROOT / "backend" / "data"),
     }
 
 
@@ -203,40 +204,62 @@ def call_json(client, settings, user_text, schema, max_tokens, label, what):
     raise AIError(f"{what} failed after 2 attempts: {last}")
 
 
-def design_store(digest, brand_hint=None, guidelines=None, settings=None, client=None, label=""):
-    """Ask Claude to design the store. Returns (design in v3 shape, info).
-    A fixture chunk that fails twice is skipped: its blocks end up in info["missing_blocks"] and
-    validate.py turns them into labelled boxes. If the GLOBAL call fails, raises AIError."""
+def design_global(digest, brand_hint=None, guidelines=None, settings=None, client=None, label=""):
+    """TASK GLOBAL: returns (design in v3 shape with no fixtures yet, usage). Raises AIError."""
     settings = settings or load_settings()
     client = client or make_client(settings)
-    started = time.time()
-
     glob, usage = call_json(client, settings, global_message(digest, brand_hint, guidelines),
                             GLOBAL_SCHEMA, GLOBAL_MAX_TOKENS, label, "global")
-    usages = [usage]
+    return to_v3(glob, {}), usage
 
-    blocks = fixture_blocks(digest)
+
+def design_fixtures(digest, design, blocks, brand_hint=None, guidelines=None, settings=None, client=None, label=""):
+    """TASK FIXTURES for `blocks`, in parallel chunks. `design` is the v3 store-level design (the summary
+    every chunk sees). Returns (fixtures dict, assumptions list, missing blocks, usages list).
+    A chunk that fails twice is skipped; its blocks are returned as missing."""
+    settings = settings or load_settings()
+    client = client or make_client(settings)
     chunks = [blocks[i:i + CHUNK_SIZE] for i in range(0, len(blocks), CHUNK_SIZE)]
 
     def run_chunk(chunk):
         try:
-            reply, u = call_json(client, settings, fixtures_message(digest, glob, chunk, brand_hint, guidelines),
+            reply, u = call_json(client, settings, fixtures_message(digest, design, chunk, brand_hint, guidelines),
                                  chunk_schema(chunk), CHUNK_MAX_TOKENS, label, f"fixtures x{len(chunk)}")
             return chunk, reply, u
         except AIError:
             return chunk, None, None
 
-    fixtures, assumptions, missing = {}, [], []
-    with ThreadPoolExecutor(PARALLEL_CALLS) as pool:
-        for chunk, reply, u in pool.map(run_chunk, chunks):
-            if reply is None:
-                missing += chunk
-                continue
-            fixtures.update(reply["fixtures"])
-            assumptions += reply["assumptions"]
-            usages.append(u)
+    fixtures, assumptions, missing, usages = {}, [], [], []
+    if chunks:
+        with ThreadPoolExecutor(PARALLEL_CALLS) as pool:
+            for chunk, reply, u in pool.map(run_chunk, chunks):
+                if reply is None:
+                    missing += chunk
+                    continue
+                fixtures.update(reply["fixtures"])
+                assumptions += reply["assumptions"]
+                usages.append(u)
+    return fixtures, assumptions, missing, usages
 
-    design = to_v3(glob, fixtures, assumptions)
-    info = {"calls": len(usages), "seconds": round(time.time() - started, 1), "missing_blocks": missing,
-            **{k: sum(u[k] for u in usages) for k in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")}}
-    return design, info
+
+TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")
+
+
+def total_usage(usages, started):
+    return {"calls": len(usages), "seconds": round(time.time() - started, 1),
+            **{k: sum(u[k] for u in usages) for k in TOKEN_KEYS}}
+
+
+def design_store(digest, brand_hint=None, guidelines=None, settings=None, client=None, label=""):
+    """No-cache version: GLOBAL, then every fixture block. Returns (design in v3 shape, info).
+    A fixture chunk that fails twice ends up in info["missing_blocks"]; validate.py boxes those.
+    If the GLOBAL call fails, raises AIError."""
+    settings = settings or load_settings()
+    client = client or make_client(settings)
+    started = time.time()
+    design, usage = design_global(digest, brand_hint, guidelines, settings, client, label)
+    fixtures, assumptions, missing, usages = design_fixtures(digest, design, fixture_blocks(digest), brand_hint,
+                                                             guidelines, settings, client, label)
+    design["fixtures"] = fixtures
+    design["assumptions"] = list(dict.fromkeys(design["assumptions"] + assumptions))
+    return design, {**total_usage([usage] + usages, started), "missing_blocks": missing}
