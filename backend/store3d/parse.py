@@ -180,14 +180,22 @@ def lines_to_polygons(segments):
 
 def cut_holes(shapes):
     """Some plans draw a wall as an outer and an inner outline. If one wall shape lies fully
-    inside another, subtract it, so the wall is a band with a hole instead of a solid block."""
+    inside another, the inner outline is the hole: subtract it from the outer and drop it as a
+    wall of its own (otherwise it would render as a solid slab covering the shop floor)."""
+    holes = set()
     result = []
-    for s in shapes:
-        for other in shapes:
-            if other is not s and other.area < s.area and other.within(s):
+    for i, s in enumerate(shapes):
+        for j, other in enumerate(shapes):
+            if i != j and other.area < s.area and other.within(s):
                 s = s.difference(other)
-        result.extend(s.geoms if hasattr(s, "geoms") else [s])
-    return [r for r in result if r.geom_type == "Polygon" and r.area > 0]
+                holes.add(j)
+        result.append((i, s))
+    flat = []
+    for i, s in result:
+        if i in holes:
+            continue
+        flat.extend(s.geoms if hasattr(s, "geoms") else [s])
+    return [r for r in flat if r.geom_type == "Polygon" and r.area > 0]
 
 
 def shift_box(b, ox, oy):

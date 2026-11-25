@@ -60,3 +60,10 @@ def test_item_boxes_are_sane(geo):
 def test_bad_inputs():
     with pytest.raises(DxfError):
         parse_dxf(b"this is not a dxf")
+
+
+def test_no_wall_is_a_slab_over_the_floor(geo):
+    """A wall must be thin. If a 'wall' covers a big part of the outline, an inner outline was kept by mistake."""
+    shop = Polygon(geo["outline"]).buffer(0).area
+    for w in geo["walls"]:
+        assert Polygon(w["o"], w["h"]).area < 0.3 * shop

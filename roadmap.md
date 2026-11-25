@@ -227,7 +227,7 @@ One script, `tools/poc.py`, runs steps 1–5 on any DXF and writes `scene.json`.
 - [x] **1.2** `digest.py` (step 2): compact digest (Section 2, row 2). Print token estimate.
 - [x] **1.3** `prompts.py` + `ai.py` (step 3): "Design store" call exactly as in 2.1, structured output. Timeout + 1 retry. Log tokens/time to `logs/ai_calls.jsonl`.
 - [x] **1.4** `validate.py` (step 4): pydantic models for the design; invalid fixture → labelled box + warning.
-- [ ] **1.5** `scene.py` (step 5): merge geometry + design → `scene.json` (2.3).
+- [x] **1.5** `scene.py` (step 5): merge geometry + design → `scene.json` (2.3).
 - [ ] **1.6** `viewer/parts.js` + a bare `tools/poc_view.html` that loads a `scene.json` and draws floor, walls, glass and every fixture from its `parts`.
 - [ ] **1.7** **Evaluation** on at least 3 different stores (more if time) → `docs/poc_results.md`:
   - **Geometry:** wall/door/glass/fixture counts match the DXF; all items inside the outline.
@@ -315,4 +315,5 @@ Only when asked.
 | 2026-11-25 | 0.3 | docs/parts_spec.md written (8 shapes: box, cylinder, shelves, text_panel, wedge, sphere, ring, prism) |
 | 2026-11-25 | 1.3 | prompts.py + ai.py + tests (6 fake-client tests). Real call on vijay2_run-1: 11.7k in / 5.8k out tokens, 41 s, 28 of 28 fixtures designed |
 | 2026-11-25 | 1.4 | validate.py + 25 tests; real vijay2 reply: 28 fixtures valid, 0 labelled boxes after 2 repairs (missing z, part above height_mm) |
+| 2026-11-25 | 1.5 | scene.py + pipeline.py + tools/poc.py; 313 tests pass on all 17 DXFs. Fixed a 1.1 bug: inner wall outline was kept as a solid slab (aditya, haldwani) |
 | 2026-11-25 | — | Roadmap replaced by v3 (Claude designs fixtures as parts; old 0.2 golden extraction dropped, inspect task renumbered 0.2) |
