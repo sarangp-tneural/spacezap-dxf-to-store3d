@@ -23,6 +23,7 @@ MIN_H, MAX_H = 300, 3500
 MAX_PARTS, MAX_SHELVES = 12, 20
 UNKNOWN_HEIGHT = 900
 GREY = "#888888"
+FIXTURE_ROLES = ("wall_unit", "floor_unit", "till", "seating", "storage", "equipment", "other")
 
 
 # --------------------------------------------------------------------------- output models
@@ -44,6 +45,7 @@ class Part(BaseModel):
 
 class Fixture(BaseModel):
     display_name: str
+    role: Optional[str] = None                # wall_unit, floor_unit, till, ... (used by the layout rules)
     sub_brand: Optional[str]
     height_mm: float
     parts: List[Part]
@@ -244,8 +246,8 @@ def fixture_dict(fixture):
     return d
 
 
-def labelled_box(block, height=UNKNOWN_HEIGHT, name=None, sub_brand=None):
-    return fixture_dict(Fixture(display_name=name or block, sub_brand=sub_brand, height_mm=height, fallback=True,
+def labelled_box(block, height=UNKNOWN_HEIGHT, name=None, sub_brand=None, role=None):
+    return fixture_dict(Fixture(display_name=name or block, role=role, sub_brand=sub_brand, height_mm=height, fallback=True,
                                 parts=[Part(shape="box", material="white", u=[0, 1], v=[0, 1], z=[0, height])]))
 
 
@@ -262,10 +264,11 @@ def clean_fixture(block, f, sub_brands, size, warnings):
         warnings.append(f"{where}: sub_brand {sub!r} is not in sub_brands; set to none")
         sub = None
 
+    role = f.get("role") if f.get("role") in FIXTURE_ROLES else None     # an unknown role is simply "not set"
     height = as_number(f.get("height_mm"))
     if height is None or not MIN_H <= height <= MAX_H:
         warnings.append(f"{where}: height_mm {f.get('height_mm')!r} outside {MIN_H}-{MAX_H}; labelled box")
-        return labelled_box(block, name=name, sub_brand=sub)
+        return labelled_box(block, name=name, sub_brand=sub, role=role)
 
     raw_parts = f.get("parts") if isinstance(f.get("parts"), list) else []
     if len(raw_parts) > MAX_PARTS:
@@ -280,8 +283,8 @@ def clean_fixture(block, f, sub_brands, size, warnings):
     parts = [c for c in (clean_part(p, height, size, where, warnings) for p in raw_parts) if c]
     if not parts:
         warnings.append(f"{where}: no valid parts; labelled box")
-        return labelled_box(block, height=height, name=name, sub_brand=sub)
-    return fixture_dict(Fixture(display_name=name, sub_brand=sub, height_mm=height, parts=[Part(**c) for c in parts]))
+        return labelled_box(block, height=height, name=name, sub_brand=sub, role=role)
+    return fixture_dict(Fixture(display_name=name, role=role, sub_brand=sub, height_mm=height, parts=[Part(**c) for c in parts]))
 
 
 # --------------------------------------------------------------------------- whole design

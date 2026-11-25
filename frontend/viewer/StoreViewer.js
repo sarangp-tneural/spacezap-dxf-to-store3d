@@ -35,6 +35,7 @@ export class StoreViewer {
     this.mode = 'orbit';
     this.keys = new Set();
     this.selection = null;
+    this.highlights = [];
 
     const { clientWidth: w, clientHeight: h } = container;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -80,6 +81,7 @@ export class StoreViewer {
     this.fixtures = built.fixtures;
     this.three.add(this.content);
     this.selection = null;
+    this.highlight([]);
 
     // the sun and its shadow area follow the store size
     const [sx, sy] = scene.size, span = Math.max(sx, sy) * MM;
@@ -183,6 +185,20 @@ export class StoreViewer {
     let obj = hit.object;
     while (obj && !obj.userData.itemId) obj = obj.parent;
     this.select(obj);
+  }
+
+  /** Outline the fixtures with these item ids (e.g. the ones that break a rule). Pass [] to clear. */
+  highlight(ids, color = '#e5484d') {
+    for (const helper of this.highlights) this.three.remove(helper);
+    this.highlights = [];
+    const wanted = new Set(ids);
+    for (const group of this.fixtures) {
+      if (!wanted.has(group.userData.itemId)) continue;
+      const helper = new THREE.BoxHelper(group, color);
+      this.three.add(helper);
+      this.highlights.push(helper);
+    }
+    return this.highlights.length;
   }
 
   select(group) {

@@ -9,12 +9,13 @@ With a DesignCache, Claude is only asked for what the cache does not already kno
 import os
 import time
 
-from .ai import AIError, design_fixtures, design_global, make_client, total_usage
+from .ai import AIError, assign_roles, design_fixtures, design_global, make_client, total_usage
 from .cache import MIN_COVERAGE, slug  # noqa: F401
 from .config import Config
 from .digest import build_digest
 from .parse import DxfError, build_geometry, parse_dxf
 from .prompts import fixture_blocks
+from .rules import evaluate as evaluate_rules
 from .scene import build_scene
 from .screenshot import ScreenshotError
 from .selfcheck import self_check as run_self_check
@@ -102,6 +103,24 @@ def design_with_cache(digest, cache, brand_hint, guidelines, config, client, reg
             notes.append(f"AI unavailable for fixture designs: {err}")
             missing = needed
     fixtures.update(new_fixtures)
+
+    # cached designs made before roles existed: one small call labels them (and the cache keeps the answer)
+    lacking = [b for b, f in fixtures.items() if not f.get("role")]
+    if lacking and client is not None:
+        say("design", f"Labelling {len(lacking)} fixture roles for the layout rules")
+        try:
+            info_for = [{"block": b, "display_name": fixtures[b]["display_name"], "height_mm": fixtures[b]["height_mm"],
+                         "size_mm": digest["blocks"][b]["size"], "layers": digest["blocks"][b]["layers"],
+                         "sub_brand": fixtures[b]["sub_brand"]} for b in lacking]
+            roles, usage = assign_roles(info_for, config, client, label)
+            usages.append(usage)
+            for b, role in roles.items():
+                if b in fixtures:
+                    fixtures[b]["role"] = role
+                    if cache and brand_id:
+                        cache.set_missing_role(brand_id, b, role)
+        except AIError as err:
+            notes.append(f"could not label fixture roles: {err}")
     design["fixtures"] = fixtures
     design["assumptions"] = list(dict.fromkeys(design["assumptions"] + assumptions))
     info = {**total_usage(usages, started), "missing_blocks": missing, "cached_blocks": cached_blocks}
@@ -182,4 +201,5 @@ def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=Non
                     cache.put_fixture(brand_id, b, scene["fixture_designs"][b], sizes[b], config.model, force=True)
         except (ScreenshotError, AIError) as err:
             scene["warnings"].append(f"self-check skipped: {err}")
+    scene["rules"] = evaluate_rules(scene)                          # Phase 6: retail rules, after all changes are in
     return scene, info

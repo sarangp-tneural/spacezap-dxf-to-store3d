@@ -69,3 +69,26 @@ details ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; } details li 
   #panel.closed { display: none; }
   #panel-toggle { display: inline-block; }
 }
+
+/* rules and options */
+h3 { font-size: 1rem; margin: 16px 0 6px; }
+.rules { list-style: none; margin: 0 0 8px; padding: 0; }
+.rules li { margin: 0; }
+.rule { display: grid; grid-template-columns: 22px 1fr; gap: 0 6px; width: 100%; text-align: left; border: 0; border-radius: 6px; padding: 5px 6px; background: none; }
+.rule:hover:not(:disabled) { background: color-mix(in srgb, var(--line) 50%, transparent); }
+.rule.on { background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.rule .mark { font-weight: 700; } .rule .why { grid-column: 2; font-size: 12px; color: var(--muted); }
+.rule.pass .mark { color: #2e9e5b; } .rule.fail .mark { color: var(--danger); } .rule.na { opacity: .6; }
+#improve { width: 100%; margin-top: 4px; }
+#option-list { display: grid; gap: 6px; }
+.option { text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 8px 10px; border-radius: 8px; }
+.option .name { font-weight: 600; overflow-wrap: anywhere; } .option .sub { grid-column: 1; font-size: 12px; color: var(--muted); }
+.option .score { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-weight: 700; }
+.option[aria-checked=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.option .best { font-size: 11px; color: #2e9e5b; font-weight: 600; }
+.scroll { overflow-x: auto; }
+#compare-table { border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+#compare-table th, #compare-table td { border-bottom: 1px solid var(--line); padding: 3px 6px; text-align: center; }
+#compare-table th:first-child, #compare-table td:first-child { text-align: left; }
+#compare-table .p { color: #2e9e5b; font-weight: 700; } #compare-table .f { color: var(--danger); font-weight: 700; }
+#error.info { color: var(--text); background: var(--panel); border-color: var(--accent); }

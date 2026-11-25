@@ -99,6 +99,44 @@ def main():
             results.append(("download is a scene.json", scene["schema_version"] == 1 and len(scene["items"]) > 0))
             saved.unlink()
 
+            # 3b. the rule panel (6.2): nine rules, a score, and a click outlines the fixtures involved
+            results.append(("rule panel lists 9 rules", page.locator("#rules .rule").count() == 9))
+            results.append(("rule score shown", "pass" in page.inner_text("#rules-score")))
+            failing = page.locator("#rules .rule.fail:not([disabled])")
+            failing.first.click()
+            results.append(("clicking a rule outlines fixtures", page.evaluate("window.__store3d.viewer.highlights.length") > 0))
+            page.screenshot(path=OUT / "7_rules.png")
+            failing.first.click()
+            results.append(("clicking again clears the outline", page.evaluate("window.__store3d.viewer.highlights.length") == 0))
+
+            # 3c. several plans at once = layout options (6.3)
+            page.click("#again")
+            page.set_input_files("#file", [str(ROOT / "test_cases" / f"vijay2_run-{n}.dxf") for n in (1, 2, 3)])
+            page.click("#go")
+            page.wait_for_selector("#result:not([hidden])", timeout=240000)
+            page.wait_for_selector("#option-list .option")
+            results.append(("3 plans -> 3 option cards", page.locator("#option-list .option").count() == 3))
+            page.click("#option-list .option:nth-child(2)")
+            page.wait_for_timeout(1200)
+            results.append(("choosing an option shows that plan", "vijay2_run-2" in page.inner_text("#brand-sub")))
+            page.locator("#compare summary").click()
+            results.append(("comparison table has a row per rule + a total", page.locator("#compare-table tr").count() == 11))
+            page.screenshot(path=OUT / "8_options.png")
+
+            # 3d. "Suggest a better layout" (6.4): the server answer is replayed from a saved live run, so this costs nothing
+            proposal = ROOT / "scenes" / "vijay2_run-1.proposal.scene.json"
+            if proposal.exists():
+                body = json.dumps({"type": "progress", "stage": "layout", "message": "Round 1 of 3"}) + "\n" + \
+                       json.dumps({"type": "result", "scene": json.loads(proposal.read_text()), "info": {"calls": 3}}) + "\n"
+                page.route("**/api/layout/stream", lambda route: route.fulfill(body=body, content_type="application/x-ndjson"))
+                page.click("#option-list .option:nth-child(1)")
+                page.wait_for_timeout(800)
+                page.click("#improve")
+                page.wait_for_function("document.querySelectorAll('#option-list .option').length === 4", timeout=20000)
+                results.append(("proposal appears as a 4th option", "AI proposal" in page.inner_text("#option-list .option:nth-child(4)")))
+                results.append(("proposal banner shows the score change", "→" in page.inner_text("#error")))
+                page.screenshot(path=OUT / "9_proposal.png")
+
             # 4. load a saved scene without the server
             page.click("#again")
             (OUT / "saved.scene.json").write_text(json.dumps(scene))

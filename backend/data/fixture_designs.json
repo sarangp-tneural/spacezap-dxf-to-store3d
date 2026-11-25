@@ -3,12 +3,12 @@
   "92.52": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "Minimal display plinth",
+    "display_name": "Minimal small plinth",
     "fallback": false,
     "height_mm": 1100.0,
     "parts": [
      {
-      "material": "white",
+      "material": "dark",
       "shape": "box",
       "u": [
        0.0,
@@ -20,6 +20,22 @@
       ],
       "z": [
        0.0,
+       100.0
+      ]
+     },
+     {
+      "material": "white",
+      "shape": "box",
+      "u": [
+       0.05,
+       0.95
+      ],
+      "v": [
+       0.05,
+       0.95
+      ],
+      "z": [
+       100.0,
        900.0
       ]
      },
@@ -36,26 +52,26 @@
       ],
       "z": [
        900.0,
-       940.0
+       960.0
       ]
      },
      {
-      "material": "glass",
-      "shape": "box",
+      "material": "steel",
+      "r_mm": 60.0,
+      "shape": "cylinder",
       "u": [
-       0.05,
-       0.95
+       0.5
       ],
       "v": [
-       0.05,
-       0.95
+       0.5
       ],
       "z": [
-       940.0,
+       0.0,
        1100.0
       ]
      }
     ],
+    "role": "floor_unit",
     "sub_brand": "MINIMAL"
    },
    "locked": false,
@@ -69,9 +85,9 @@
   "92.5m1": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "Minimal wall showcase",
+    "display_name": "Minimal wall unit",
     "fallback": false,
-    "height_mm": 2200.0,
+    "height_mm": 2400.0,
     "parts": [
      {
       "material": "dark",
@@ -98,28 +114,44 @@
       ],
       "v": [
        0.0,
-       0.12
+       0.1
       ],
       "z": [
        100.0,
-       2200.0
+       2400.0
       ]
      },
      {
       "material": "glass",
       "shape": "shelves",
-      "step_mm": 300.0,
+      "step_mm": 260.0,
       "u": [
-       0.03,
-       0.97
+       0.02,
+       0.98
       ],
       "v": [
-       0.12,
+       0.1,
        0.95
       ],
       "z": [
        600.0,
-       1800.0
+       1900.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       2200.0,
+       2400.0
       ]
      },
      {
@@ -135,17 +167,18 @@
        1.0
       ],
       "z": [
-       1950.0,
-       2150.0
+       2230.0,
+       2380.0
       ]
      }
     ],
+    "role": "wall_unit",
     "sub_brand": "MINIMAL"
    },
    "locked": false,
    "model": "claude-sonnet-5-5",
    "size": [
-    573,
+    574,
     1800
    ],
    "source": "claude"
@@ -158,7 +191,7 @@
     "height_mm": 1300.0,
     "parts": [
      {
-      "material": "white",
+      "material": "dark",
       "shape": "box",
       "u": [
        0.0,
@@ -170,6 +203,22 @@
       ],
       "z": [
        0.0,
+       100.0
+      ]
+     },
+     {
+      "material": "white",
+      "shape": "box",
+      "u": [
+       0.02,
+       0.98
+      ],
+      "v": [
+       0.02,
+       0.98
+      ],
+      "z": [
+       100.0,
        1000.0
       ]
      },
@@ -193,8 +242,8 @@
       "material": "dark",
       "shape": "box",
       "u": [
-       0.6,
-       0.9
+       0.65,
+       0.95
       ],
       "v": [
        0.2,
@@ -204,8 +253,26 @@
        1060.0,
        1300.0
       ]
+     },
+     {
+      "material": "brand",
+      "shape": "text_panel",
+      "text": "TANISHQ",
+      "u": [
+       0.1,
+       0.9
+      ],
+      "v": [
+       1.0,
+       1.0
+      ],
+      "z": [
+       500.0,
+       900.0
+      ]
      }
     ],
+    "role": "till",
     "sub_brand": null
    },
    "locked": false,
@@ -219,20 +286,20 @@
   "CB 3": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "Celebration island",
+    "display_name": "Celebration display table",
     "fallback": false,
-    "height_mm": 1300.0,
+    "height_mm": 1200.0,
     "parts": [
      {
       "material": "dark",
       "shape": "box",
       "u": [
-       0.0,
-       1.0
+       0.03,
+       0.97
       ],
       "v": [
-       0.0,
-       1.0
+       0.03,
+       0.97
       ],
       "z": [
        0.0,
@@ -252,7 +319,7 @@
       ],
       "z": [
        100.0,
-       900.0
+       800.0
       ]
      },
      {
@@ -267,8 +334,8 @@
        1.0
       ],
       "z": [
-       900.0,
-       960.0
+       800.0,
+       860.0
       ]
      },
      {
@@ -283,11 +350,12 @@
        0.95
       ],
       "z": [
-       960.0,
-       1300.0
+       860.0,
+       1200.0
       ]
      }
     ],
+    "role": "floor_unit",
     "sub_brand": "CELEBRATION"
    },
    "locked": false,
@@ -301,9 +369,9 @@
   "CB VANITY": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "Vanity mirror station",
+    "display_name": "Vanity mirror unit",
     "fallback": false,
-    "height_mm": 1800.0,
+    "height_mm": 1700.0,
     "parts": [
      {
       "material": "wood",
@@ -345,17 +413,17 @@
        0.9
       ],
       "v": [
-       0.0,
-       0.05
+       0.05,
+       0.12
       ],
       "z": [
-       900.0,
-       1800.0
+       800.0,
+       1650.0
       ]
      },
      {
       "material": "dark",
-      "r_mm": 170.0,
+      "r_mm": 160.0,
       "shape": "cylinder",
       "u": [
        0.5
@@ -365,10 +433,11 @@
       ],
       "z": [
        0.0,
-       1800.0
+       1700.0
       ]
      }
     ],
+    "role": "other",
     "sub_brand": null
    },
    "locked": false,
@@ -382,9 +451,9 @@
   "CB VM": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "Celebration VM display plinth",
+    "display_name": "Celebration VM display",
     "fallback": false,
-    "height_mm": 1500.0,
+    "height_mm": 2000.0,
     "parts": [
      {
       "material": "dark",
@@ -403,68 +472,56 @@
       ]
      },
      {
-      "material": "white",
-      "shape": "box",
-      "u": [
-       0.05,
-       0.95
-      ],
-      "v": [
-       0.05,
-       0.95
-      ],
-      "z": [
-       100.0,
-       900.0
-      ]
-     },
-     {
-      "material": "wood",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       1.0
-      ],
-      "z": [
-       900.0,
-       940.0
-      ]
-     },
-     {
       "material": "brand",
       "shape": "box",
       "u": [
-       0.1,
-       0.9
+       0.0,
+       1.0
       ],
       "v": [
        0.0,
        0.15
       ],
       "z": [
-       940.0,
-       1500.0
+       100.0,
+       2000.0
       ]
      },
      {
       "material": "light",
-      "r_mm": 90.0,
-      "shape": "sphere",
+      "shape": "box",
       "u": [
-       0.5
+       0.1,
+       0.9
       ],
       "v": [
-       0.6
+       0.15,
+       0.4
       ],
       "z": [
-       1050.0
+       900.0,
+       1700.0
+      ]
+     },
+     {
+      "material": "glass",
+      "shape": "shelves",
+      "step_mm": 200.0,
+      "u": [
+       0.1,
+       0.9
+      ],
+      "v": [
+       0.15,
+       0.9
+      ],
+      "z": [
+       400.0,
+       800.0
       ]
      }
     ],
+    "role": "floor_unit",
     "sub_brand": "CELEBRATION"
    },
    "locked": false,
@@ -499,6 +556,7 @@
       ]
      }
     ],
+    "role": "wall_unit",
     "sub_brand": "CELEBRATION"
    },
    "locked": false,
@@ -512,7 +570,7 @@
   "CB2": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "Celebration",
+    "display_name": "Celebration wall unit",
     "fallback": false,
     "height_mm": 2400.0,
     "parts": [
@@ -531,8 +589,75 @@
        0.0,
        100.0
       ]
+     },
+     {
+      "material": "white",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       0.1
+      ],
+      "z": [
+       100.0,
+       2400.0
+      ]
+     },
+     {
+      "material": "glass",
+      "shape": "shelves",
+      "step_mm": 325.0,
+      "u": [
+       0.03,
+       0.97
+      ],
+      "v": [
+       0.1,
+       0.9
+      ],
+      "z": [
+       600.0,
+       1900.0
+      ]
+     },
+     {
+      "material": "light",
+      "shape": "box",
+      "u": [
+       0.03,
+       0.97
+      ],
+      "v": [
+       0.1,
+       0.9
+      ],
+      "z": [
+       2200.0,
+       2230.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "text_panel",
+      "text": "CELEBRATION",
+      "u": [
+       0.05,
+       0.95
+      ],
+      "v": [
+       1.0,
+       1.0
+      ],
+      "z": [
+       2250.0,
+       2390.0
+      ]
      }
     ],
+    "role": "wall_unit",
     "sub_brand": "CELEBRATION"
    },
    "locked": false,
@@ -546,7 +671,308 @@
   "CB4": {
    "date": "2026-11-25",
    "design": {
+    "display_name": "Celebration island showcase",
+    "fallback": false,
+    "height_mm": 1100.0,
+    "parts": [
+     {
+      "material": "dark",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       0.0,
+       100.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "box",
+      "u": [
+       0.02,
+       0.98
+      ],
+      "v": [
+       0.02,
+       0.98
+      ],
+      "z": [
+       100.0,
+       850.0
+      ]
+     },
+     {
+      "material": "glass",
+      "shape": "box",
+      "u": [
+       0.04,
+       0.96
+      ],
+      "v": [
+       0.04,
+       0.96
+      ],
+      "z": [
+       850.0,
+       1050.0
+      ]
+     },
+     {
+      "material": "wood",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       1050.0,
+       1100.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "text_panel",
+      "text": "CELEBRATION",
+      "u": [
+       0.2,
+       0.8
+      ],
+      "v": [
+       1.0,
+       1.0
+      ],
+      "z": [
+       400.0,
+       700.0
+      ]
+     }
+    ],
+    "role": "floor_unit",
+    "sub_brand": "CELEBRATION"
+   },
+   "locked": false,
+   "model": "claude-sonnet-5-5",
+   "size": [
+    968,
+    1835
+   ],
+   "source": "claude"
+  },
+  "CB5": {
+   "date": "2026-11-25",
+   "design": {
+    "display_name": "Celebration wall unit",
+    "fallback": false,
+    "height_mm": 2400.0,
+    "parts": [
+     {
+      "material": "dark",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       0.0,
+       100.0
+      ]
+     },
+     {
+      "material": "white",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       0.1
+      ],
+      "z": [
+       100.0,
+       2400.0
+      ]
+     },
+     {
+      "material": "glass",
+      "shape": "shelves",
+      "step_mm": 260.0,
+      "u": [
+       0.02,
+       0.98
+      ],
+      "v": [
+       0.1,
+       0.95
+      ],
+      "z": [
+       600.0,
+       1900.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       2200.0,
+       2400.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "text_panel",
+      "text": "CELEBRATION",
+      "u": [
+       0.1,
+       0.9
+      ],
+      "v": [
+       1.0,
+       1.0
+      ],
+      "z": [
+       2230.0,
+       2380.0
+      ]
+     }
+    ],
+    "role": "wall_unit",
+    "sub_brand": "CELEBRATION"
+   },
+   "locked": false,
+   "model": "claude-sonnet-5-5",
+   "size": [
+    505,
+    1800
+   ],
+   "source": "claude"
+  },
+  "CB6": {
+   "date": "2026-11-25",
+   "design": {
     "display_name": "Celebration island display",
+    "fallback": false,
+    "height_mm": 1500.0,
+    "parts": [
+     {
+      "material": "dark",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       0.0,
+       100.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "box",
+      "u": [
+       0.03,
+       0.97
+      ],
+      "v": [
+       0.03,
+       0.97
+      ],
+      "z": [
+       100.0,
+       850.0
+      ]
+     },
+     {
+      "material": "wood",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       850.0,
+       910.0
+      ]
+     },
+     {
+      "material": "glass",
+      "shape": "box",
+      "u": [
+       0.04,
+       0.96
+      ],
+      "v": [
+       0.04,
+       0.96
+      ],
+      "z": [
+       910.0,
+       1300.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "text_panel",
+      "text": "CELEBRATION",
+      "u": [
+       0.2,
+       0.8
+      ],
+      "v": [
+       1.0,
+       1.0
+      ],
+      "z": [
+       1300.0,
+       1500.0
+      ]
+     }
+    ],
+    "role": "floor_unit",
+    "sub_brand": "CELEBRATION"
+   },
+   "locked": false,
+   "model": "claude-sonnet-5-5",
+   "size": [
+    835,
+    1850
+   ],
+   "source": "claude"
+  },
+  "EE 2": {
+   "date": "2026-11-25",
+   "design": {
+    "display_name": "EE island display",
     "fallback": false,
     "height_mm": 1400.0,
     "parts": [
@@ -579,290 +1005,7 @@
       ],
       "z": [
        100.0,
-       800.0
-      ]
-     },
-     {
-      "material": "glass",
-      "shape": "box",
-      "u": [
-       0.03,
-       0.97
-      ],
-      "v": [
-       0.03,
-       0.97
-      ],
-      "z": [
-       800.0,
-       1200.0
-      ]
-     },
-     {
-      "material": "wood",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       1.0
-      ],
-      "z": [
-       1200.0,
-       1260.0
-      ]
-     },
-     {
-      "material": "brand",
-      "shape": "text_panel",
-      "text": "CELEBRATION",
-      "u": [
-       0.15,
-       0.85
-      ],
-      "v": [
-       1.0,
-       1.0
-      ],
-      "z": [
-       300.0,
-       600.0
-      ]
-     }
-    ],
-    "sub_brand": "CELEBRATION"
-   },
-   "locked": false,
-   "model": "claude-sonnet-5-5",
-   "size": [
-    968,
-    1835
-   ],
-   "source": "claude"
-  },
-  "CB5": {
-   "date": "2026-11-25",
-   "design": {
-    "display_name": "Celebration wall jewellery unit",
-    "fallback": false,
-    "height_mm": 2400.0,
-    "parts": [
-     {
-      "material": "dark",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       1.0
-      ],
-      "z": [
-       0.0,
-       120.0
-      ]
-     },
-     {
-      "material": "white",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       0.12
-      ],
-      "z": [
-       120.0,
-       2400.0
-      ]
-     },
-     {
-      "material": "glass",
-      "shape": "shelves",
-      "step_mm": 350.0,
-      "u": [
-       0.03,
-       0.97
-      ],
-      "v": [
-       0.12,
-       0.9
-      ],
-      "z": [
-       500.0,
-       1900.0
-      ]
-     },
-     {
-      "material": "light",
-      "shape": "box",
-      "u": [
-       0.03,
-       0.97
-      ],
-      "v": [
-       0.12,
-       0.3
-      ],
-      "z": [
-       2000.0,
-       2060.0
-      ]
-     },
-     {
-      "material": "brand",
-      "shape": "text_panel",
-      "text": "CELEBRATION",
-      "u": [
-       0.1,
-       0.9
-      ],
-      "v": [
-       1.0,
-       1.0
-      ],
-      "z": [
-       2150.0,
-       2380.0
-      ]
-     }
-    ],
-    "sub_brand": "CELEBRATION"
-   },
-   "locked": false,
-   "model": "claude-sonnet-5-5",
-   "size": [
-    505,
-    1800
-   ],
-   "source": "claude"
-  },
-  "CB6": {
-   "date": "2026-11-25",
-   "design": {
-    "display_name": "Celebration wall unit",
-    "fallback": false,
-    "height_mm": 2400.0,
-    "parts": [
-     {
-      "material": "dark",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       1.0
-      ],
-      "z": [
-       0.0,
-       100.0
-      ]
-     },
-     {
-      "material": "brand",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       0.1
-      ],
-      "z": [
-       0.0,
-       2400.0
-      ]
-     },
-     {
-      "material": "glass",
-      "shape": "shelves",
-      "step_mm": 350.0,
-      "u": [
-       0.03,
-       0.97
-      ],
-      "v": [
-       0.1,
-       0.9
-      ],
-      "z": [
-       500.0,
-       1900.0
-      ]
-     },
-     {
-      "material": "white",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.1,
-       1.0
-      ],
-      "z": [
-       100.0,
-       450.0
-      ]
-     },
-     {
-      "material": "brand",
-      "shape": "text_panel",
-      "text": "CELEBRATION",
-      "u": [
-       0.1,
-       0.9
-      ],
-      "v": [
-       1.0,
-       1.0
-      ],
-      "z": [
-       2050.0,
-       2350.0
-      ]
-     }
-    ],
-    "sub_brand": "CELEBRATION"
-   },
-   "locked": false,
-   "model": "claude-sonnet-5-5",
-   "size": [
-    835,
-    1850
-   ],
-   "source": "claude"
-  },
-  "EE 2": {
-   "date": "2026-11-25",
-   "design": {
-    "display_name": "EE display unit",
-    "fallback": false,
-    "height_mm": 1500.0,
-    "parts": [
-     {
-      "material": "dark",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       1.0
-      ],
-      "z": [
-       0.0,
-       100.0
+       850.0
       ]
      },
      {
@@ -877,7 +1020,7 @@
        1.0
       ],
       "z": [
-       100.0,
+       850.0,
        900.0
       ]
      },
@@ -885,52 +1028,37 @@
       "material": "glass",
       "shape": "box",
       "u": [
-       0.02,
-       0.98
+       0.03,
+       0.97
       ],
       "v": [
-       0.05,
-       0.95
+       0.03,
+       0.97
       ],
       "z": [
        900.0,
-       1100.0
+       1250.0
       ]
      },
      {
-      "material": "white",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       0.1
-      ],
-      "z": [
-       1100.0,
-       1500.0
-      ]
-     },
-     {
-      "material": "brand",
+      "material": "light",
       "shape": "text_panel",
       "text": "EE",
       "u": [
-       0.1,
-       0.9
+       0.2,
+       0.8
       ],
       "v": [
        1.0,
        1.0
       ],
       "z": [
-       300.0,
-       700.0
+       1250.0,
+       1400.0
       ]
      }
     ],
+    "role": "floor_unit",
     "sub_brand": "EE"
    },
    "locked": false,
@@ -944,9 +1072,9 @@
   "EE 3": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "EE wall display unit",
+    "display_name": "EE wall unit",
     "fallback": false,
-    "height_mm": 1800.0,
+    "height_mm": 2400.0,
     "parts": [
      {
       "material": "dark",
@@ -973,28 +1101,44 @@
       ],
       "v": [
        0.0,
-       0.15
+       0.1
       ],
       "z": [
        100.0,
-       1800.0
+       2400.0
       ]
      },
      {
       "material": "glass",
       "shape": "shelves",
-      "step_mm": 250.0,
+      "step_mm": 260.0,
       "u": [
-       0.03,
-       0.97
+       0.02,
+       0.98
       ],
       "v": [
-       0.15,
+       0.1,
        0.95
       ],
       "z": [
-       500.0,
-       1500.0
+       600.0,
+       1900.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       2200.0,
+       2400.0
       ]
      },
      {
@@ -1010,11 +1154,12 @@
        1.0
       ],
       "z": [
-       1550.0,
-       1750.0
+       2230.0,
+       2380.0
       ]
      }
     ],
+    "role": "wall_unit",
     "sub_brand": "EE"
    },
    "locked": false,
@@ -1030,7 +1175,7 @@
    "design": {
     "display_name": "EE hotspot table",
     "fallback": false,
-    "height_mm": 900.0,
+    "height_mm": 950.0,
     "parts": [
      {
       "material": "dark",
@@ -1040,12 +1185,12 @@
        0.95
       ],
       "v": [
-       0.1,
-       0.9
+       0.05,
+       0.95
       ],
       "z": [
        0.0,
-       80.0
+       100.0
       ]
      },
      {
@@ -1056,16 +1201,16 @@
        0.95
       ],
       "v": [
-       0.1,
-       0.9
+       0.05,
+       0.95
       ],
       "z": [
-       80.0,
-       760.0
+       100.0,
+       800.0
       ]
      },
      {
-      "material": "white",
+      "material": "wood",
       "shape": "box",
       "u": [
        0.0,
@@ -1076,8 +1221,8 @@
        1.0
       ],
       "z": [
-       760.0,
-       800.0
+       800.0,
+       860.0
       ]
      },
      {
@@ -1088,12 +1233,12 @@
        0.9
       ],
       "v": [
-       0.2,
-       0.8
+       0.15,
+       0.85
       ],
       "z": [
-       800.0,
-       900.0
+       860.0,
+       950.0
       ]
      },
      {
@@ -1114,6 +1259,7 @@
       ]
      }
     ],
+    "role": "floor_unit",
     "sub_brand": "EE"
    },
    "locked": false,
@@ -1127,142 +1273,9 @@
   "ES2": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "Ethnic Silver",
+    "display_name": "Ethnic Silver wall unit",
     "fallback": false,
-    "height_mm": 2400.0,
-    "parts": [
-     {
-      "material": "dark",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       1.0
-      ],
-      "z": [
-       0.0,
-       100.0
-      ]
-     }
-    ],
-    "sub_brand": "ETHNIC SILVER"
-   },
-   "locked": false,
-   "model": "claude-sonnet-5-5",
-   "size": [
-    2400,
-    503
-   ],
-   "source": "claude"
-  },
-  "ES3": {
-   "date": "2026-11-25",
-   "design": {
-    "display_name": "Ethnic Silver island unit",
-    "fallback": false,
-    "height_mm": 1300.0,
-    "parts": [
-     {
-      "material": "dark",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       1.0
-      ],
-      "z": [
-       0.0,
-       100.0
-      ]
-     },
-     {
-      "material": "white",
-      "shape": "box",
-      "u": [
-       0.03,
-       0.97
-      ],
-      "v": [
-       0.03,
-       0.97
-      ],
-      "z": [
-       100.0,
-       850.0
-      ]
-     },
-     {
-      "material": "glass",
-      "shape": "box",
-      "u": [
-       0.03,
-       0.97
-      ],
-      "v": [
-       0.03,
-       0.97
-      ],
-      "z": [
-       850.0,
-       1200.0
-      ]
-     },
-     {
-      "material": "steel",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       1.0
-      ],
-      "z": [
-       1200.0,
-       1260.0
-      ]
-     },
-     {
-      "material": "brand",
-      "shape": "text_panel",
-      "text": "ETHNIC SILVER",
-      "u": [
-       0.15,
-       0.85
-      ],
-      "v": [
-       1.0,
-       1.0
-      ],
-      "z": [
-       300.0,
-       600.0
-      ]
-     }
-    ],
-    "sub_brand": "ETHNIC SILVER"
-   },
-   "locked": false,
-   "model": "claude-sonnet-5-5",
-   "size": [
-    900,
-    1050
-   ],
-   "source": "claude"
-  },
-  "ES4": {
-   "date": "2026-11-25",
-   "design": {
-    "display_name": "Ethnic Silver showcase",
-    "fallback": false,
-    "height_mm": 1900.0,
+    "height_mm": 2600.0,
     "parts": [
      {
       "material": "dark",
@@ -1281,7 +1294,7 @@
       ]
      },
      {
-      "material": "brand",
+      "material": "white",
       "shape": "box",
       "u": [
        0.0,
@@ -1289,27 +1302,196 @@
       ],
       "v": [
        0.0,
-       1.0
+       0.1
       ],
       "z": [
        150.0,
-       900.0
+       2600.0
       ]
      },
      {
       "material": "glass",
+      "shape": "shelves",
+      "step_mm": 300.0,
+      "u": [
+       0.02,
+       0.98
+      ],
+      "v": [
+       0.1,
+       0.9
+      ],
+      "z": [
+       500.0,
+       2000.0
+      ]
+     },
+     {
+      "material": "light",
       "shape": "box",
       "u": [
        0.02,
        0.98
       ],
       "v": [
+       0.1,
+       0.9
+      ],
+      "z": [
+       2050.0,
+       2100.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "text_panel",
+      "text": "ETHNIC SILVER",
+      "u": [
+       0.05,
+       0.95
+      ],
+      "v": [
+       1.0,
+       1.0
+      ],
+      "z": [
+       2200.0,
+       2550.0
+      ]
+     }
+    ],
+    "role": "wall_unit",
+    "sub_brand": "ETHNIC SILVER"
+   },
+   "locked": false,
+   "model": "claude-sonnet-5-5",
+   "size": [
+    2400,
+    503
+   ],
+   "source": "claude"
+  },
+  "ES3": {
+   "date": "2026-11-25",
+   "design": {
+    "display_name": "Ethnic Silver display table",
+    "fallback": false,
+    "height_mm": 1000.0,
+    "parts": [
+     {
+      "material": "dark",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       0.0,
+       100.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "box",
+      "u": [
+       0.03,
+       0.97
+      ],
+      "v": [
+       0.03,
+       0.97
+      ],
+      "z": [
+       100.0,
+       750.0
+      ]
+     },
+     {
+      "material": "glass",
+      "shape": "box",
+      "u": [
+       0.05,
+       0.95
+      ],
+      "v": [
        0.05,
        0.95
       ],
       "z": [
-       900.0,
-       1500.0
+       750.0,
+       950.0
+      ]
+     },
+     {
+      "material": "steel",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       950.0,
+       1000.0
+      ]
+     },
+     {
+      "material": "white",
+      "shape": "text_panel",
+      "text": "ETHNIC SILVER",
+      "u": [
+       0.2,
+       0.8
+      ],
+      "v": [
+       1.0,
+       1.0
+      ],
+      "z": [
+       350.0,
+       600.0
+      ]
+     }
+    ],
+    "role": "floor_unit",
+    "sub_brand": "ETHNIC SILVER"
+   },
+   "locked": false,
+   "model": "claude-sonnet-5-5",
+   "size": [
+    900,
+    1050
+   ],
+   "source": "claude"
+  },
+  "ES4": {
+   "date": "2026-11-25",
+   "design": {
+    "display_name": "Ethnic Silver wall unit",
+    "fallback": false,
+    "height_mm": 2400.0,
+    "parts": [
+     {
+      "material": "dark",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       0.0,
+       100.0
       ]
      },
      {
@@ -1321,11 +1503,44 @@
       ],
       "v": [
        0.0,
+       0.1
+      ],
+      "z": [
+       100.0,
+       2400.0
+      ]
+     },
+     {
+      "material": "glass",
+      "shape": "shelves",
+      "step_mm": 260.0,
+      "u": [
+       0.02,
+       0.98
+      ],
+      "v": [
+       0.1,
+       0.95
+      ],
+      "z": [
+       600.0,
+       1900.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
        1.0
       ],
       "z": [
-       1500.0,
-       1560.0
+       2200.0,
+       2400.0
       ]
      },
      {
@@ -1341,11 +1556,12 @@
        1.0
       ],
       "z": [
-       1600.0,
-       1880.0
+       2230.0,
+       2380.0
       ]
      }
     ],
+    "role": "wall_unit",
     "sub_brand": "ETHNIC SILVER"
    },
    "locked": false,
@@ -1399,12 +1615,12 @@
       "material": "glass",
       "shape": "box",
       "u": [
-       0.05,
-       0.95
+       0.0,
+       1.0
       ],
       "v": [
-       0.05,
-       0.95
+       0.0,
+       1.0
       ],
       "z": [
        900.0,
@@ -1429,6 +1645,7 @@
       ]
      }
     ],
+    "role": "floor_unit",
     "sub_brand": null
    },
    "locked": false,
@@ -1442,9 +1659,9 @@
   "LITV": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "Lit TV / VM display",
+    "display_name": "Lit VM display",
     "fallback": false,
-    "height_mm": 2000.0,
+    "height_mm": 1800.0,
     "parts": [
      {
       "material": "dark",
@@ -1459,59 +1676,59 @@
       ],
       "z": [
        0.0,
-       100.0
+       150.0
       ]
      },
      {
-      "material": "dark",
+      "material": "white",
       "shape": "box",
       "u": [
-       0.0,
-       1.0
+       0.05,
+       0.95
       ],
       "v": [
-       0.0,
-       0.3
+       0.1,
+       0.9
       ],
       "z": [
-       100.0,
-       2000.0
+       150.0,
+       1500.0
       ]
      },
      {
       "material": "light",
       "shape": "box",
       "u": [
-       0.04,
-       0.96
-      ],
-      "v": [
-       0.3,
-       0.4
-      ],
-      "z": [
-       500.0,
-       1800.0
-      ]
-     },
-     {
-      "material": "brand",
-      "shape": "text_panel",
-      "text": "TANISHQ",
-      "u": [
        0.1,
        0.9
       ],
       "v": [
-       1.0,
+       0.9,
        1.0
       ],
       "z": [
-       1850.0,
-       1980.0
+       300.0,
+       1400.0
+      ]
+     },
+     {
+      "material": "steel",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       1500.0,
+       1560.0
       ]
      }
     ],
+    "role": "other",
     "sub_brand": null
    },
    "locked": false,
@@ -1527,7 +1744,7 @@
    "design": {
     "display_name": "Minimal display table",
     "fallback": false,
-    "height_mm": 1000.0,
+    "height_mm": 1100.0,
     "parts": [
      {
       "material": "dark",
@@ -1558,7 +1775,7 @@
       ],
       "z": [
        100.0,
-       850.0
+       800.0
       ]
      },
      {
@@ -1573,27 +1790,28 @@
        1.0
       ],
       "z": [
-       850.0,
-       900.0
+       800.0,
+       850.0
       ]
      },
      {
       "material": "glass",
       "shape": "box",
       "u": [
-       0.1,
-       0.9
+       0.05,
+       0.95
       ],
       "v": [
-       0.1,
-       0.9
+       0.05,
+       0.95
       ],
       "z": [
-       900.0,
-       1000.0
+       850.0,
+       1100.0
       ]
      }
     ],
+    "role": "floor_unit",
     "sub_brand": "MINIMAL"
    },
    "locked": false,
@@ -1607,9 +1825,9 @@
   "MIRROR": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "Mirror",
+    "display_name": "Display mirror",
     "fallback": false,
-    "height_mm": 1000.0,
+    "height_mm": 1800.0,
     "parts": [
      {
       "material": "dark",
@@ -1620,14 +1838,63 @@
       ],
       "v": [
        0.0,
-       1.0
+       0.3
       ],
       "z": [
        0.0,
-       60.0
+       80.0
+      ]
+     },
+     {
+      "material": "steel",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       0.1
+      ],
+      "z": [
+       80.0,
+       1800.0
+      ]
+     },
+     {
+      "material": "mirror",
+      "shape": "box",
+      "u": [
+       0.06,
+       0.94
+      ],
+      "v": [
+       0.1,
+       0.16
+      ],
+      "z": [
+       200.0,
+       1700.0
+      ]
+     },
+     {
+      "material": "steel",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       0.3
+      ],
+      "z": [
+       1700.0,
+       1800.0
       ]
      }
     ],
+    "role": "other",
     "sub_brand": null
    },
    "locked": false,
@@ -1642,189 +1909,6 @@
    "date": "2026-11-25",
    "design": {
     "display_name": "POS back counter",
-    "fallback": false,
-    "height_mm": 2200.0,
-    "parts": [
-     {
-      "material": "white",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       0.15
-      ],
-      "z": [
-       0.0,
-       2200.0
-      ]
-     },
-     {
-      "material": "dark",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       1.0
-      ],
-      "z": [
-       0.0,
-       100.0
-      ]
-     },
-     {
-      "material": "wood",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.15,
-       1.0
-      ],
-      "z": [
-       100.0,
-       850.0
-      ]
-     },
-     {
-      "material": "white",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.15,
-       1.0
-      ],
-      "z": [
-       850.0,
-       900.0
-      ]
-     },
-     {
-      "material": "glass",
-      "shape": "shelves",
-      "step_mm": 400.0,
-      "u": [
-       0.03,
-       0.97
-      ],
-      "v": [
-       0.15,
-       0.6
-      ],
-      "z": [
-       1200.0,
-       2000.0
-      ]
-     },
-     {
-      "material": "brand",
-      "shape": "text_panel",
-      "text": "TANISHQ",
-      "u": [
-       0.3,
-       0.7
-      ],
-      "v": [
-       0.15,
-       0.15
-      ],
-      "z": [
-       2050.0,
-       2200.0
-      ]
-     }
-    ],
-    "sub_brand": null
-   },
-   "locked": false,
-   "model": "claude-sonnet-5-5",
-   "size": [
-    2150,
-    590
-   ],
-   "source": "claude"
-  },
-  "POS_GIFT": {
-   "date": "2026-11-25",
-   "design": {
-    "display_name": "Gift packing counter",
-    "fallback": false,
-    "height_mm": 1060.0,
-    "parts": [
-     {
-      "material": "white",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       1.0
-      ],
-      "z": [
-       0.0,
-       1000.0
-      ]
-     },
-     {
-      "material": "wood",
-      "shape": "box",
-      "u": [
-       0.0,
-       1.0
-      ],
-      "v": [
-       0.0,
-       1.0
-      ],
-      "z": [
-       1000.0,
-       1060.0
-      ]
-     },
-     {
-      "material": "brand",
-      "shape": "text_panel",
-      "text": "GIFTING",
-      "u": [
-       0.1,
-       0.9
-      ],
-      "v": [
-       1.0,
-       1.0
-      ],
-      "z": [
-       400.0,
-       800.0
-      ]
-     }
-    ],
-    "sub_brand": null
-   },
-   "locked": false,
-   "model": "claude-sonnet-5-5",
-   "size": [
-    450,
-    725
-   ],
-   "source": "claude"
-  },
-  "RW2": {
-   "date": "2026-11-25",
-   "design": {
-    "display_name": "Regal Wedding display table",
     "fallback": false,
     "height_mm": 1100.0,
     "parts": [
@@ -1845,35 +1929,19 @@
       ]
      },
      {
-      "material": "brand",
+      "material": "white",
       "shape": "box",
       "u": [
-       0.02,
-       0.98
+       0.0,
+       1.0
       ],
       "v": [
-       0.02,
-       0.98
+       0.0,
+       1.0
       ],
       "z": [
        100.0,
        850.0
-      ]
-     },
-     {
-      "material": "glass",
-      "shape": "box",
-      "u": [
-       0.02,
-       0.98
-      ],
-      "v": [
-       0.02,
-       0.98
-      ],
-      "z": [
-       850.0,
-       1050.0
       ]
      },
      {
@@ -1888,12 +1956,195 @@
        1.0
       ],
       "z": [
-       1050.0,
+       850.0,
+       900.0
+      ]
+     },
+     {
+      "material": "dark",
+      "shape": "box",
+      "u": [
+       0.05,
+       0.95
+      ],
+      "v": [
+       0.0,
+       0.15
+      ],
+      "z": [
+       900.0,
        1100.0
+      ]
+     }
+    ],
+    "role": "storage",
+    "sub_brand": null
+   },
+   "locked": false,
+   "model": "claude-sonnet-5-5",
+   "size": [
+    2150,
+    590
+   ],
+   "source": "claude"
+  },
+  "POS_GIFT": {
+   "date": "2026-11-25",
+   "design": {
+    "display_name": "Gift packing counter",
+    "fallback": false,
+    "height_mm": 1060.0,
+    "parts": [
+     {
+      "material": "dark",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       0.0,
+       100.0
+      ]
+     },
+     {
+      "material": "white",
+      "shape": "box",
+      "u": [
+       0.03,
+       0.97
+      ],
+      "v": [
+       0.03,
+       0.97
+      ],
+      "z": [
+       100.0,
+       1000.0
+      ]
+     },
+     {
+      "material": "wood",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       1000.0,
+       1060.0
+      ]
+     },
+     {
+      "material": "steel",
+      "shape": "shelves",
+      "step_mm": 200.0,
+      "u": [
+       0.1,
+       0.9
+      ],
+      "v": [
+       0.9,
+       1.0
+      ],
+      "z": [
+       300.0,
+       700.0
+      ]
+     }
+    ],
+    "role": "floor_unit",
+    "sub_brand": null
+   },
+   "locked": false,
+   "model": "claude-sonnet-5-5",
+   "size": [
+    450,
+    725
+   ],
+   "source": "claude"
+  },
+  "RW2": {
+   "date": "2026-11-25",
+   "design": {
+    "display_name": "Regal Wedding display table",
+    "fallback": false,
+    "height_mm": 1000.0,
+    "parts": [
+     {
+      "material": "dark",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       0.0,
+       100.0
       ]
      },
      {
       "material": "brand",
+      "shape": "box",
+      "u": [
+       0.03,
+       0.97
+      ],
+      "v": [
+       0.03,
+       0.97
+      ],
+      "z": [
+       100.0,
+       750.0
+      ]
+     },
+     {
+      "material": "glass",
+      "shape": "box",
+      "u": [
+       0.05,
+       0.95
+      ],
+      "v": [
+       0.05,
+       0.95
+      ],
+      "z": [
+       750.0,
+       950.0
+      ]
+     },
+     {
+      "material": "wood",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       950.0,
+       1000.0
+      ]
+     },
+     {
+      "material": "white",
       "shape": "text_panel",
       "text": "REGAL WEDDING",
       "u": [
@@ -1905,11 +2156,12 @@
        1.0
       ],
       "z": [
-       300.0,
+       350.0,
        600.0
       ]
      }
     ],
+    "role": "floor_unit",
     "sub_brand": "REGAL WEDDING"
    },
    "locked": false,
@@ -1923,7 +2175,7 @@
   "UPS": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "UPS power backup",
+    "display_name": "UPS power backup unit",
     "fallback": false,
     "height_mm": 600.0,
     "parts": [
@@ -1940,27 +2192,27 @@
       ],
       "z": [
        0.0,
-       600.0
+       560.0
       ]
      },
      {
       "material": "light",
       "shape": "box",
       "u": [
-       0.1,
-       0.25
+       0.8,
+       0.9
       ],
       "v": [
-       0.95,
+       0.9,
        1.0
       ],
       "z": [
-       480.0,
-       520.0
+       450.0,
+       480.0
       ]
      },
      {
-      "material": "white",
+      "material": "steel",
       "shape": "box",
       "u": [
        0.0,
@@ -1971,11 +2223,12 @@
        1.0
       ],
       "z": [
-       0.0,
-       40.0
+       560.0,
+       600.0
       ]
      }
     ],
+    "role": "equipment",
     "sub_brand": null
    },
    "locked": false,
@@ -1989,9 +2242,9 @@
   "boh_table": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "Back-of-house table",
+    "display_name": "BOH work table",
     "fallback": false,
-    "height_mm": 760.0,
+    "height_mm": 900.0,
     "parts": [
      {
       "material": "wood",
@@ -2005,8 +2258,8 @@
        1.0
       ],
       "z": [
-       720.0,
-       760.0
+       820.0,
+       860.0
       ]
      },
      {
@@ -2014,66 +2267,51 @@
       "shape": "box",
       "u": [
        0.03,
-       0.07
+       0.08
       ],
       "v": [
        0.05,
-       0.12
-      ],
-      "z": [
-       0.0,
-       720.0
-      ]
-     },
-     {
-      "material": "steel",
-      "shape": "box",
-      "u": [
-       0.93,
-       0.97
-      ],
-      "v": [
-       0.05,
-       0.12
-      ],
-      "z": [
-       0.0,
-       720.0
-      ]
-     },
-     {
-      "material": "steel",
-      "shape": "box",
-      "u": [
-       0.03,
-       0.07
-      ],
-      "v": [
-       0.88,
        0.95
       ],
       "z": [
        0.0,
-       720.0
+       820.0
       ]
      },
      {
       "material": "steel",
       "shape": "box",
       "u": [
-       0.93,
+       0.92,
        0.97
       ],
       "v": [
-       0.88,
+       0.05,
        0.95
       ],
       "z": [
        0.0,
-       720.0
+       820.0
+      ]
+     },
+     {
+      "material": "white",
+      "shape": "box",
+      "u": [
+       0.1,
+       0.9
+      ],
+      "v": [
+       0.05,
+       0.1
+      ],
+      "z": [
+       400.0,
+       820.0
       ]
      }
     ],
+    "role": "floor_unit",
     "sub_brand": null
    },
    "locked": false,
@@ -2141,6 +2379,90 @@
       ]
      }
     ],
+    "role": "other",
+    "sub_brand": null
+   },
+   "locked": false,
+   "model": "claude-sonnet-5-5",
+   "size": [
+    37,
+    850
+   ],
+   "source": "claude"
+  },
+  "partition_litv0": {
+   "date": "2026-11-25",
+   "design": {
+    "display_name": "Lit VM partition panel",
+    "fallback": false,
+    "height_mm": 2400.0,
+    "parts": [
+     {
+      "material": "dark",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       0.0,
+       100.0
+      ]
+     },
+     {
+      "material": "white",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.2,
+       0.8
+      ],
+      "z": [
+       100.0,
+       2300.0
+      ]
+     },
+     {
+      "material": "light",
+      "shape": "box",
+      "u": [
+       0.1,
+       0.9
+      ],
+      "v": [
+       0.8,
+       1.0
+      ],
+      "z": [
+       300.0,
+       2100.0
+      ]
+     },
+     {
+      "material": "dark",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       1.0
+      ],
+      "z": [
+       2300.0,
+       2400.0
+      ]
+     }
+    ],
+    "role": "other",
     "sub_brand": null
    },
    "locked": false,
@@ -2207,6 +2529,7 @@
       ]
      }
     ],
+    "role": "other",
     "sub_brand": null
    },
    "locked": false,
@@ -2220,7 +2543,7 @@
   "rr": {
    "date": "2026-11-25",
    "design": {
-    "display_name": "Regal Wedding",
+    "display_name": "Regal Wedding wall unit",
     "fallback": false,
     "height_mm": 2400.0,
     "parts": [
@@ -2239,8 +2562,75 @@
        0.0,
        100.0
       ]
+     },
+     {
+      "material": "white",
+      "shape": "box",
+      "u": [
+       0.0,
+       1.0
+      ],
+      "v": [
+       0.0,
+       0.12
+      ],
+      "z": [
+       100.0,
+       2400.0
+      ]
+     },
+     {
+      "material": "glass",
+      "shape": "shelves",
+      "step_mm": 325.0,
+      "u": [
+       0.03,
+       0.97
+      ],
+      "v": [
+       0.12,
+       0.9
+      ],
+      "z": [
+       600.0,
+       1900.0
+      ]
+     },
+     {
+      "material": "light",
+      "shape": "box",
+      "u": [
+       0.03,
+       0.97
+      ],
+      "v": [
+       0.12,
+       0.9
+      ],
+      "z": [
+       2200.0,
+       2230.0
+      ]
+     },
+     {
+      "material": "brand",
+      "shape": "text_panel",
+      "text": "REGAL",
+      "u": [
+       0.05,
+       0.95
+      ],
+      "v": [
+       1.0,
+       1.0
+      ],
+      "z": [
+       2250.0,
+       2390.0
+      ]
      }
     ],
+    "role": "wall_unit",
     "sub_brand": "REGAL WEDDING"
    },
    "locked": false,
@@ -2256,11 +2646,11 @@
    "design": {
     "display_name": "EE spinner display",
     "fallback": false,
-    "height_mm": 1600.0,
+    "height_mm": 1500.0,
     "parts": [
      {
       "material": "dark",
-      "r_mm": 240.0,
+      "r_mm": 220.0,
       "shape": "cylinder",
       "u": [
        0.5
@@ -2270,10 +2660,11 @@
       ],
       "z": [
        0.0,
-       1600.0
+       1500.0
       ]
      }
     ],
+    "role": "floor_unit",
     "sub_brand": "EE"
    },
    "locked": false,
@@ -2289,7 +2680,7 @@
    "design": {
     "display_name": "Storage rack",
     "fallback": false,
-    "height_mm": 2000.0,
+    "height_mm": 1800.0,
     "parts": [
      {
       "material": "steel",
@@ -2304,7 +2695,7 @@
       ],
       "z": [
        0.0,
-       2000.0
+       1800.0
       ]
      },
      {
@@ -2320,7 +2711,7 @@
       ],
       "z": [
        0.0,
-       2000.0
+       1800.0
       ]
      },
      {
@@ -2336,27 +2727,28 @@
       ],
       "z": [
        0.0,
-       2000.0
+       1800.0
       ]
      },
      {
       "material": "steel",
       "shape": "shelves",
-      "step_mm": 425.0,
+      "step_mm": 400.0,
       "u": [
-       0.03,
-       0.97
+       0.0,
+       1.0
       ],
       "v": [
-       0.03,
+       0.0,
        1.0
       ],
       "z": [
-       200.0,
-       1900.0
+       150.0,
+       1750.0
       ]
      }
     ],
+    "role": "storage",
     "sub_brand": null
    },
    "locked": false,

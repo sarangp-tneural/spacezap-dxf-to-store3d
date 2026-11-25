@@ -284,10 +284,10 @@ One script, `tools/poc.py`, runs steps 1–5 on any DXF and writes `scene.json`.
 
 ### Phase 6 (optional) — Retail rules + layout options
 Only when asked.
-- [ ] **6.1** `rules.py`: retail rules as plain `shapely` functions (entrance clear zone, main aisle width, gaps between fixtures, clearance in front of wall units/doors/till, till visible from entrance, floor fixture height limit, sub-brand grouping). Rule values in a JSON file, not code.
-- [ ] **6.2** Rule panel for the uploaded layout.
-- [ ] **6.3** Multiple runs uploaded together → shown as options.
-- [ ] **6.4** (Stretch) Claude proposes new fixture positions as JSON → `rules.py` checks → failures sent back → max 3 rounds. Code has the final say.
+- [x] **6.1** `rules.py`: retail rules as plain `shapely` functions (entrance clear zone, main aisle width, gaps between fixtures, clearance in front of wall units/doors/till, till visible from entrance, floor fixture height limit, sub-brand grouping). Rule values in a JSON file, not code.
+- [x] **6.2** Rule panel for the uploaded layout.
+- [x] **6.3** Multiple runs uploaded together → shown as options.
+- [x] **6.4** (Stretch) Claude proposes new fixture positions as JSON → `rules.py` checks → failures sent back → max 3 rounds. Code has the final say.
 
 ---
 
@@ -322,4 +322,5 @@ Only when asked.
 | 2026-11-25 | 3.1-3.5 | StoreViewer.js + build.js + viewer.html (views, walls mode, walk-through, click-to-inspect), screenshot.py (Playwright), selfcheck.py + ai.review_scene + front-blocked code check; 339 tests. Live: self-check restored 5/5 planted facing defects and rebuilt empty wall bays (docs/phase3_screens) |
 | 2026-11-25 | 4.1-4.4 | api.py (POST /api/scene, /api/scene/stream with progress, /api/health, error codes), main.py, index.html + app.js + style.css, DxfError codes, progress hook; 351 tests + tools/e2e_check.py (7 browser checks pass) |
 | 2026-11-25 | 5.1-5.5 | pyproject.toml (pip install ./backend), Config object replaces settings dict, parts_spec.md moved into the package, examples (library, FastAPI mount, viewer only), README. Verified in fresh venvs: install, library from an empty folder, FastAPI mount, pip install -e .[dev] + 357 tests |
+| 2026-11-25 | 6.1-6.4 | rules.py + rules.json (9 retail rules), fixture roles (Claude tags, one-call backfill for cached designs), rule panel with 3D highlight, several DXFs as layout options with a comparison table, optimize.py (Claude proposes moves, code checks and scores, max 3 rounds), /api/rules and /api/layout; 387 tests, 16 browser checks. Live: vijay2 3/9 -> 5/9 rules with 9 valid moves |
 | 2026-11-25 | — | Roadmap replaced by v3 (Claude designs fixtures as parts; old 0.2 golden extraction dropped, inspect task renumbered 0.2) |

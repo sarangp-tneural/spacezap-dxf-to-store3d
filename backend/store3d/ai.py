@@ -22,8 +22,8 @@ import anthropic
 import base64
 
 from .config import Config
-from .prompts import (ROLES, fixture_blocks, fixtures_message, global_message, review_system_prompt, review_text,
-                      system_prompt)
+from .prompts import (LAYOUT_TEMPLATE, ROLES, ROLES_TEMPLATE, fixture_blocks, fixtures_message, global_message,
+                      layout_message, review_system_prompt, review_text, roles_message, system_prompt)
 
 GLOBAL_MAX_TOKENS = 8000
 CHUNK_MAX_TOKENS = 16000
@@ -65,10 +65,13 @@ PART_SCHEMA = {
     },
 }
 
+FIXTURE_ROLES = ["wall_unit", "floor_unit", "till", "seating", "storage", "equipment", "other"]
+
 FIXTURE_SCHEMA = {
     "type": "object", "additionalProperties": False,
-    "required": ["display_name", "sub_brand", "height_mm", "parts"],
-    "properties": {"display_name": {"type": "string"}, "sub_brand": {"type": ["string", "null"]},
+    "required": ["display_name", "role", "sub_brand", "height_mm", "parts"],
+    "properties": {"display_name": {"type": "string"}, "role": {"type": "string", "enum": FIXTURE_ROLES},
+                   "sub_brand": {"type": ["string", "null"]},
                    "height_mm": {"type": "number"},
                    "parts": {"type": "array", "minItems": 1, "items": PART_SCHEMA}}}   # minItems: Claude returned [] for ~5 blocks
 
@@ -241,7 +244,7 @@ REVIEW_SCHEMA = {
             "properties": {"view": {"type": "string"}, "block": {"type": ["string", "null"]}, "what": {"type": "string"}}}},
         "fixture_fixes": {"type": "array", "items": {
             "type": "object", "additionalProperties": False,
-            "required": ["block", "display_name", "sub_brand", "height_mm", "parts"],
+            "required": ["block", "display_name", "role", "sub_brand", "height_mm", "parts"],
             "properties": {"block": {"type": "string"}, **FIXTURE_SCHEMA["properties"]}}},
         "facing_fixes": {"type": "array", "items": {
             "type": "object", "additionalProperties": False, "required": ["id", "facing"],
@@ -260,6 +263,46 @@ def review_scene(shots, scene, config=None, client=None, label="", blocked=()):
     content.append({"type": "text", "text": review_text({**scene, "_views": list(shots)}, blocked)})
     return call_json(client, config, content, REVIEW_SCHEMA, GLOBAL_MAX_TOKENS, label, "review",
                      system=review_system_prompt(), effort="high")
+
+
+ROLES_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["roles"],
+    "properties": {"roles": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False, "required": ["block", "role"],
+        "properties": {"block": {"type": "string"}, "role": {"type": "string", "enum": FIXTURE_ROLES}}}}},
+}
+
+
+def assign_roles(blocks, config=None, client=None, label=""):
+    """Backfill: label cached fixture designs that have no `role` yet. `blocks` is a list of
+    {block, display_name, height_mm, size_mm, layers, sub_brand}. Returns ({block: role}, usage). Raises AIError."""
+    config = config or Config.from_env()
+    client = client or make_client(config)
+    reply, usage = call_json(client, config, roles_message(blocks), ROLES_SCHEMA, GLOBAL_MAX_TOKENS, label, "roles",
+                             system=ROLES_TEMPLATE)
+    return {r["block"]: r["role"] for r in reply["roles"]}, usage
+
+
+MOVES_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["moves", "note"],
+    "properties": {
+        "moves": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False, "required": ["id", "x", "y", "rotate"],
+            "properties": {"id": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"},
+                           "rotate": {"type": "boolean"},
+                           "facing": {"type": "string", "enum": ["+x", "-x", "+y", "-y"]}}}},
+        "note": {"type": "string"},
+    },
+}
+
+
+def propose_moves(scene, report, rules, movable, fixed, feedback, config=None, client=None, label=""):
+    """Phase 6.4: ask Claude where movable fixtures could go. Returns (reply {"moves": [...], "note"}, usage).
+    These are proposals only: optimize.py checks every move and the rules decide what is kept. Raises AIError."""
+    config = config or Config.from_env()
+    client = client or make_client(config)
+    return call_json(client, config, layout_message(scene, report, rules, movable, fixed, feedback), MOVES_SCHEMA,
+                     GLOBAL_MAX_TOKENS, label, "layout", system=LAYOUT_TEMPLATE, effort="high")
 
 
 TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")

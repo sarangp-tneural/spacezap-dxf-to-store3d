@@ -85,6 +85,16 @@ class DesignCache:
         write_json(self.fixtures_path, data)
         return True
 
+    def set_missing_role(self, brand, block, role):
+        """Add a role to a cached design that has none. Allowed on locked designs too: it only adds information."""
+        data = self._fixtures()
+        entry = data.get(slug(brand), {}).get(block)
+        if not entry or entry["design"].get("role"):
+            return False
+        entry["design"]["role"] = role
+        write_json(self.fixtures_path, data)
+        return True
+
     def set_locked(self, brand, block, locked=True):
         data = self._fixtures()
         entry = data.get(slug(brand), {}).get(block)

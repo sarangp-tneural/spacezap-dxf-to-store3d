@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "note": "Retail layout rules. Distances in mm. Change a number here, or set \"enabled\": false, to tune a rule. Pass your own dict to rules.evaluate(scene, rules=...) to override without editing this file.",
+  "common": {
+    "wall_touch_mm": 150,
+    "wall_unit_min_height_mm": 1800,
+    "touch_tolerance_mm": 50,
+    "till_keywords": ["till", "cash", "checkout", "billing"]
+  },
+  "rules": {
+    "entrance_clear": {
+      "enabled": true,
+      "title": "Entrance is clear",
+      "depth_mm": 1800,
+      "extra_width_mm": 300
+    },
+    "main_aisle": {
+      "enabled": true,
+      "title": "A main aisle runs from the entrance into the store",
+      "width_mm": 1200,
+      "reach_ratio": 0.7
+    },
+    "fixture_gap": {
+      "enabled": true,
+      "title": "Walking gaps between floor fixtures",
+      "min_gap_mm": 900
+    },
+    "wall_unit_clearance": {
+      "enabled": true,
+      "title": "Space in front of wall units",
+      "depth_mm": 1000
+    },
+    "door_clearance": {
+      "enabled": true,
+      "title": "Space in front of doors",
+      "depth_mm": 1000
+    },
+    "till_clearance": {
+      "enabled": true,
+      "title": "Space in front of the till",
+      "depth_mm": 1500
+    },
+    "till_visible": {
+      "enabled": true,
+      "title": "The till can be seen from the entrance",
+      "blocker_height_mm": 1400
+    },
+    "floor_fixture_height": {
+      "enabled": true,
+      "title": "Floor fixtures are low enough to see across",
+      "max_mm": 1400
+    },
+    "subbrand_grouping": {
+      "enabled": true,
+      "title": "Fixtures of one sub-brand are kept together",
+      "max_distance_mm": 3000,
+      "max_groups": 2
+    }
+  }
+}

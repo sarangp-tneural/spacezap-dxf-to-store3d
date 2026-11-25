@@ -56,8 +56,9 @@ def apply_fixes(scene, reply, locked=lambda block: False):
             notes.append(f"{block!r} is locked; fix ignored")
         else:
             warnings = []
-            design = clean_fixture(block, {k: fx.get(k) for k in ("display_name", "sub_brand", "height_mm", "parts")},
-                                   scene["sub_brands"], block_size(scene, block), warnings)
+            proposal = {k: fx.get(k) for k in ("display_name", "role", "sub_brand", "height_mm", "parts")}
+            proposal["role"] = proposal["role"] or scene["fixture_designs"][block].get("role")     # never lose the role
+            design = clean_fixture(block, proposal, scene["sub_brands"], block_size(scene, block), warnings)
             if design.get("fallback"):
                 notes.append(f"fix for {block!r} was not usable; kept the old design")
             else:

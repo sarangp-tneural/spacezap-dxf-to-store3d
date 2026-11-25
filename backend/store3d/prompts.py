@@ -40,6 +40,9 @@ Rules
   and where it stands (`against_wall` in digest.entities). Cryptic names ("92.52", "rr") are guessed from
   size and layer: add a line to `assumptions`.
 - sub_brand for a fixture must be one of your `sub_brands`, or null.
+- role for every fixture: wall_unit (a tall unit standing against a wall), floor_unit (a free-standing display or
+  table), till (the cash / payment counter where customers pay; only that one, not the shelves behind it),
+  seating, storage, equipment (machines, devices), or other (mirrors, decoration). The layout rules use it.
 - entity_fixes: only for placements where the default facing is wrong, or to mark the main entrance door
   (`main_door: true` on one door id from digest.doors). Use ids from digest.entities / digest.doors.
   `facing` is "+x", "-x", "+y" or "-y": the direction the front of the fixture faces.
@@ -152,3 +155,59 @@ def review_text(scene, blocked=()):
         "PLACED ITEMS [id, block, facing, footprint bbox mm]: " + json.dumps(items, separators=(",", ":")),
         "FRONT BLOCKED BY A WALL (code check, ids): " + json.dumps(list(blocked)),
         "The images above are, in order: " + ", ".join("view " + v for v in scene.get("_views", [])) + ". Review them."])
+
+
+ROLES_TEMPLATE = """\
+You label retail fixtures. For each fixture below choose exactly one role:
+wall_unit: a tall unit standing against a wall; floor_unit: a free-standing display or table;
+till: the cash / payment counter where customers pay (only that one, not shelves or gift counters beside it);
+seating; storage; equipment (machines, devices); other (mirrors, decoration).
+Use the name, size, height and layer. Reply with the JSON only."""
+
+
+def roles_message(blocks):
+    """User message for the role backfill: `blocks` = [{block, display_name, height_mm, size_mm, layers, sub_brand}]."""
+    return "FIXTURES:\n" + json.dumps(blocks, separators=(",", ":"))
+
+
+LAYOUT_TEMPLATE = """\
+You are a retail layout planner. You get a store plan (millimetres; x to the right, y up), what is fixed, the
+movable fixtures, and a report from CODE saying which retail rules fail and which fixtures are involved. Propose
+moves for MOVABLE fixtures so more rules pass. The code checks every move and re-scores the layout: it decides what is
+kept, so you cannot make things worse by trying.
+
+Move format (per fixture, by id): x, y = the new lower-left corner of its footprint in mm; rotate = true to swap
+its width and depth (a quarter turn); facing = "+x", "-x", "+y" or "-y", the direction its front faces (leave it
+out to keep it, or to turn with a rotation).
+
+Rules for your moves:
+- Only move fixtures listed under MOVABLE. Walls, columns, partitions, wall units, doors and back-of-house are fixed.
+- Stay inside the store outline. Do not overlap walls, columns, partitions, doors' swing area or other fixtures
+  (a move that does is rejected and reported back to you).
+- Keep fixtures of one sub-brand together, keep fronts facing the customers (never a wall), and keep a clear route
+  from the entrance into the store; keep the till where customers can see it from the entrance.
+- Change as little as you can: a few well-chosen moves, at most 12, that fix several failing rules at once.
+- If an earlier attempt was rejected or made the score worse, FEEDBACK tells you why. Learn from it.
+Reply with the JSON only."""
+
+
+def layout_message(scene, report, rules, movable, fixed, feedback):
+    """User message for a layout proposal. `movable` / `fixed`: lists of short dicts built by optimize.py."""
+    failing = [{"rule": r["title"], "message": r["message"], "items": r["items"]} for r in report["rules"] if r["passed"] is False]
+    main = next((d for d in scene["doors"] if d.get("main")), None)
+    parts = [
+        "STORE: " + json.dumps({"size_mm": scene["size"], "outline": scene["outline"], "front_side": scene["front_side"],
+                                 "main_entrance_box": main["b"] if main else None,
+                                 "doors": [d["b"] for d in scene["doors"]], "columns": scene.get("columns", []),
+                                 "partitions": scene.get("partitions", [])}, separators=(",", ":")),
+        "FIXED fixtures (id, role, box, facing): " + json.dumps(fixed, separators=(",", ":")),
+        "MOVABLE fixtures: " + json.dumps(movable, separators=(",", ":")),
+        "RULE VALUES: " + json.dumps({k: {n: v for n, v in r.items() if n not in ("title", "enabled")}
+                                      for k, r in rules["rules"].items()}, separators=(",", ":")),
+        f"RULES PASSING NOW: {report['passed']} of {report['total']}.",
+        "FAILING RULES (items = fixtures involved): " + json.dumps(failing, separators=(",", ":")),
+    ]
+    if feedback:
+        parts.append("FEEDBACK from the code on your earlier moves:\n- " + "\n- ".join(feedback))
+    parts.append("Propose moves. Reply with the JSON only.")
+    return "\n\n".join(parts)

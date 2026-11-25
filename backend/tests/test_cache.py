@@ -82,7 +82,7 @@ class FakeClaude:
 
     def __init__(self, brand="Acme", sub_brands=("A",)):
         self.brand, self.sub_brands = brand, list(sub_brands)
-        self.global_calls, self.asked, self.lock, self.texts = 0, [], threading.Lock(), []
+        self.global_calls, self.asked, self.lock, self.texts, self.role_calls = 0, [], threading.Lock(), [], 0
         self.messages = SimpleNamespace(stream=self.stream)
 
     @property
@@ -105,11 +105,16 @@ class FakeClaude:
                      "layer_roles": [{"layer": l, "role": info["guess"]} for l, info in digest["layers"].items()],
                      "zones": [{"layer": z, "label": "Back", "floor": "#dddddd"} for z in digest["zones"]],
                      "entity_fixes": [{"id": digest["doors"][0][0], "main_door": True}], "assumptions": []}
+        elif text.startswith("FIXTURES:"):                      # the role backfill
+            asked = json.loads(text.split("\n", 1)[1])
+            with self.lock:
+                self.role_calls += 1
+            reply = {"roles": [{"block": b["block"], "role": "floor_unit"} for b in asked]}
         else:
             blocks = json.loads(text.split("TASK FIXTURES.")[1].split(": ", 1)[1].rsplit(". Reply", 1)[0])
             with self.lock:
                 self.asked.extend(blocks)
-            fx = {"display_name": "New", "sub_brand": None, "height_mm": 900,
+            fx = {"display_name": "New", "role": "floor_unit", "sub_brand": None, "height_mm": 900,
                   "parts": [{"shape": "box", "material": "white", "u": [0, 1], "v": [0, 1], "z": [0, 900]}]}
             reply = {"fixtures": {b: fx for b in blocks}, "assumptions": []}
         message = SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=json.dumps(reply))],

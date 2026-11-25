@@ -3,6 +3,8 @@
   GET  /api/health          is the service up, is Claude configured
   POST /api/scene           multipart form -> {"scene": ..., "info": ...}              (waits for the result)
   POST /api/scene/stream    same form -> newline-delimited JSON: progress events, then the result   (for UIs)
+  POST /api/rules           a scene.json -> the retail rules report (the same one stored in scene["rules"])
+  POST /api/layout[/stream] a scene.json -> the same scene with a proposed better layout (Claude proposes, code checks)
 
 Form fields: file (.dxf, required), brand_hint (text), guidelines (a .txt/.md file), self_check (bool),
 regenerate (bool: ignore cached designs).
@@ -16,7 +18,7 @@ import os
 import queue
 import threading
 
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, Body, File, Form, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 
@@ -24,6 +26,8 @@ from .ai import AIError, make_client
 from .cache import DesignCache
 from .config import Config
 from .parse import DxfError, build_geometry, parse_dxf
+from .optimize import improve_layout
+from .rules import evaluate as evaluate_rules
 from .pipeline import dxf_to_scene
 
 MAX_GUIDELINES_CHARS = 20000
@@ -32,6 +36,40 @@ HEARTBEAT_S = 10
 
 def error(status, code, message):
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
+
+
+def ndjson(job):
+    """Run job(progress) in a thread and stream its progress as newline-delimited JSON, then the result (or an error).
+    `job` returns (scene, info). Events: {"type": "progress"|"result"|"error"|"ping", ...}."""
+    events = queue.Queue()
+
+    def work():
+        try:
+            scene, info = job(lambda stage, message: events.put({"type": "progress", "stage": stage, "message": message}))
+            events.put({"type": "result", "scene": scene, "info": info})
+        except DxfError as err:
+            events.put({"type": "error", "code": err.code, "message": str(err)})
+        except AIError as err:
+            events.put({"type": "error", "code": "ai_unavailable", "message": str(err)})
+        except Exception as err:                           # never leave the browser waiting
+            events.put({"type": "error", "code": "internal", "message": f"{type(err).__name__}: {err}"})
+        finally:
+            events.put(None)
+
+    threading.Thread(target=work, daemon=True).start()
+
+    def lines():
+        while True:
+            try:
+                event = events.get(timeout=HEARTBEAT_S)
+            except queue.Empty:
+                yield json.dumps({"type": "ping"}) + "\n"     # keeps proxies from closing a quiet connection
+                continue
+            if event is None:
+                return
+            yield json.dumps(event) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
 def create_router(config=None, client=None):
@@ -87,6 +125,14 @@ def create_router(config=None, client=None):
         cfg = get_config()
         return {"status": "ok", "ai_configured": bool(client or cfg.ai_configured), "self_check_default": cfg.self_check}
 
+    @router.post("/rules")
+    def check_rules(scene: dict = Body(...)):
+        """Check any scene.json against the retail rules (for a scene that was loaded or edited)."""
+        try:
+            return evaluate_rules(scene)
+        except (KeyError, TypeError, ValueError) as err:
+            return error(422, "bad_scene", f"not a usable scene.json: {type(err).__name__}: {err}")
+
     @router.post("/scene")
     async def make_scene(file: UploadFile = File(...), brand_hint: str = Form(""), guidelines: UploadFile = File(None),
                          self_check: bool = Form(False), regenerate: bool = Form(False)):
@@ -107,34 +153,26 @@ def create_router(config=None, client=None):
         if isinstance(inputs, JSONResponse):
             return inputs
         data, name, text = inputs
-        events = queue.Queue()
+        return ndjson(lambda progress: run(data, name, brand_hint, text, self_check, regenerate, progress))
 
-        def work():
-            try:
-                scene, info = run(data, name, brand_hint, text, self_check, regenerate,
-                                  progress=lambda stage, message: events.put({"type": "progress", "stage": stage, "message": message}))
-                events.put({"type": "result", "scene": scene, "info": info})
-            except DxfError as err:
-                events.put({"type": "error", "code": err.code, "message": str(err)})
-            except Exception as err:                       # never leave the browser waiting
-                events.put({"type": "error", "code": "internal", "message": f"{type(err).__name__}: {err}"})
-            finally:
-                events.put(None)
+    def improve(scene, progress=None):
+        cfg = get_config()
+        return improve_layout(scene, cfg, get_client(cfg), progress=progress, label=scene.get("source", {}).get("file", ""))
 
-        threading.Thread(target=work, daemon=True).start()
+    @router.post("/layout")
+    async def layout(scene: dict = Body(...)):
+        """Claude proposes a better layout; code checks every move against the rules. Returns {"scene", "info"}."""
+        try:
+            better, info = await run_in_threadpool(improve, scene)
+        except AIError as err:
+            return error(503, "ai_unavailable", str(err))
+        except (KeyError, TypeError, ValueError) as err:
+            return error(422, "bad_scene", f"not a usable scene.json: {type(err).__name__}: {err}")
+        return {"scene": better, "info": info}
 
-        def lines():
-            while True:
-                try:
-                    event = events.get(timeout=HEARTBEAT_S)
-                except queue.Empty:
-                    yield json.dumps({"type": "ping"}) + "\n"     # keeps proxies from closing a quiet connection
-                    continue
-                if event is None:
-                    return
-                yield json.dumps(event) + "\n"
-
-        return StreamingResponse(lines(), media_type="application/x-ndjson")
+    @router.post("/layout/stream")
+    async def layout_stream(scene: dict = Body(...)):
+        return ndjson(lambda progress: improve(scene, progress))
 
     return router
 

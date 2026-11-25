@@ -77,11 +77,12 @@ def test_nothing_to_fix_stops_after_one_round(scene, config):
 
 
 def test_a_fix_is_applied_then_checked_again(scene, config):
+    scene["fixture_designs"]["spinner"]["role"] = role_before = "floor_unit"     # the old design's role survives a fix
     client = FakeReviewer([fix(), ok()])
     report = selfcheck.self_check(scene, config, client)
     assert report["fixed_blocks"] == ["spinner"] and len(report["rounds"]) == 2
     d = scene["fixture_designs"]["spinner"]
-    assert d["display_name"] == "Fixed spinner" and [p["material"] for p in d["parts"]] == ["wood", "glass"]
+    assert d["display_name"] == "Fixed spinner" and d["role"] == role_before and [p["material"] for p in d["parts"]] == ["wood", "glass"]
     assert scene["items"] and all(i["block"] in scene["fixture_designs"] for i in scene["items"])
 
 

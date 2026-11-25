@@ -28,6 +28,7 @@ from the digest (block names, layers, sizes, which side touches a wall). Code on
 | Field | Type | Rules |
 |---|---|---|
 | `display_name` | string | Human name shown on click. 1–40 chars. |
+| `role` | string | One of `wall_unit`, `floor_unit`, `till`, `seating`, `storage`, `equipment`, `other`. Used by the layout rules (Phase 6); the renderer ignores it. Optional in older cached designs. |
 | `sub_brand` | string or null | One of the `sub_brands` Claude returned, or null. Decides the `brand` material colour. |
 | `height_mm` | number | Overall height. 300–3500. No part may rise above it. |
 | `parts` | list | 1–12 parts. |

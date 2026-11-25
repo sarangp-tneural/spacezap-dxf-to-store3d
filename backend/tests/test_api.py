@@ -146,3 +146,19 @@ def test_regenerate_and_self_check_flags_are_accepted(tmp_path, monkeypatch):
     assert upload(client).json()["info"]["calls"] == 0                           # cached
     r = upload(client, regenerate="true")
     assert r.status_code == 200 and fake.design.calls > before                   # asked Claude again
+
+
+@needs_dxf
+def test_scene_carries_a_rules_report(tmp_path):
+    scene = upload(make_client(tmp_path, FakeClaude())).json()["scene"]
+    assert scene["rules"]["total"] >= 5 and len(scene["rules"]["rules"]) == 9
+
+
+@needs_dxf
+def test_rules_endpoint_checks_a_scene_and_rejects_nonsense(tmp_path):
+    client = make_client(tmp_path, FakeClaude())
+    scene = upload(client).json()["scene"]
+    report = client.post("/api/rules", json=scene).json()
+    assert report["passed"] == scene["rules"]["passed"] and report["total"] == scene["rules"]["total"]
+    bad = client.post("/api/rules", json={"hello": "world"})
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "bad_scene"

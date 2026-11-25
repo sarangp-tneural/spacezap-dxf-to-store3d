@@ -26,7 +26,7 @@ dev = ["pytest", "httpx", "uvicorn[standard]", "playwright"]
 include = ["store3d*"]
 
 [tool.setuptools.package-data]
-store3d = ["parts_spec.md"]       # the parts vocabulary the Claude prompt is built from
+store3d = ["parts_spec.md", "rules.json"]       # the parts vocabulary for the prompt; the retail rule values
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

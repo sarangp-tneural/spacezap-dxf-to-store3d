@@ -18,6 +18,8 @@ flowchart TD
     F --> S[("scene.json")]
     G -.-> H["7. Optional self-check:<br/>screenshots to Claude, fixes applied"]
     H -.-> F
+    F --> R["Retail rules report (code)"]
+    R -.-> L["Optional: Claude proposes a better layout,<br/>code checks every move"]
 ```
 
 ## 1. Set up
@@ -96,9 +98,11 @@ Serve the folder over HTTP (`python -m http.server`); three.js 0.160.0 is loaded
 | `GET /api/health` | `{"status": "ok", "ai_configured": true, ...}` |
 | `POST /api/scene` | multipart: `file` (.dxf), optional `brand_hint`, `guidelines` (text file), `self_check`, `regenerate`; returns `{"scene", "info"}` |
 | `POST /api/scene/stream` | same form; newline-delimited JSON: `progress` events, then `result` (or `error`) |
+| `POST /api/rules` | body: a scene.json; returns the retail rules report |
+| `POST /api/layout` and `/api/layout/stream` | body: a scene.json; returns it with a proposed better layout (`scene["layout_proposal"]`: moves, score before/after) |
 
 Errors are `{"error": {"code", "message"}}`: 400 `not_a_dxf` / `bad_guidelines`, 413 `too_large`, 422 `unsupported_units` /
-`no_walls`. If Claude is unavailable you still get a scene (with warnings and labelled boxes).
+`no_walls`, 422 `bad_scene`, 503 `ai_unavailable` (layout proposals only). If Claude is unavailable when building a scene you still get one (with warnings and labelled boxes).
 
 ## 4. The design cache: consistency and cost
 
@@ -120,25 +124,51 @@ To edit a design by hand, change its `parts` in `fixture_designs.json` (the form
 [backend/store3d/parts_spec.md](backend/store3d/parts_spec.md)), then lock it. **Regenerate** (button or
 `regenerate=true`) asks Claude again for everything except locked designs.
 
-## 5. Brand guidelines
+## 5. Retail rules and layout options
+
+Every scene carries a **rules report** (`scene["rules"]`), computed by plain code (`store3d.rules`), no AI. Nine rules, with
+their numbers in [backend/store3d/rules.json](backend/store3d/rules.json): the entrance is clear (1.8 m), a 1.2 m main aisle runs
+into the store, walking gaps of 0.9 m between floor fixtures, 1 m in front of wall units and doors, 1.5 m in front of the till,
+the till is visible from the entrance, free-standing fixtures are 1.4 m or lower, and each sub-brand stays together. A
+rule that does not apply (no till) is left out of the score. Change a number, or `"enabled": false`, to tune it; or pass your own
+dict: `evaluate(scene, rules=...)`. Fixtures are labelled by Claude with a `role` (wall unit, floor unit, till, ...) when it
+designs them; older cached designs are labelled in one small call the first time they are used.
+
+In the web page the panel lists the rules (click one to outline the fixtures involved in 3D). **Upload several DXFs at once
+(for example three runs of one store) and they become layout options**: pick one to view it, and a table compares which rules
+each one passes.
+
+**Suggest a better layout** (button, `POST /api/layout`, or `store3d.optimize.improve_layout(scene, config)`): Claude is shown the
+store, the fixed and movable fixtures and the failing rules, and proposes new positions. Code checks every move (inside the
+store, no overlap with walls, columns, partitions or other fixtures; wall units and back of house never move), re-scores the
+layout, and feeds rejections back for up to 3 rounds. The best layout seen wins, which may be the original, and it comes back as
+a new option. This is the one place Claude outputs coordinates, and none is used unchecked. Typical cost: 3 calls, about 15 cents.
+
+```python
+from store3d.rules import evaluate
+report = evaluate(scene)        # {"passed": 3, "total": 9, "rules": [{"id", "title", "passed", "message", "items": [...]}, ...]}
+```
+
+## 6. Brand guidelines
 
 Upload a `.txt` or `.md` file with the page (or pass `guidelines="..."` to `dxf_to_scene`). It is sent to Claude, which is
 told to follow it over its general knowledge: palette hex codes, sub-brand names, signage text, fixture rules. A brand hint
 such as `Titan Eye+` helps when the plan does not name the brand. Without either, Claude infers the brand from layer and
 block names and says how sure it is (the confidence bar), listing what it guessed under **Assumptions**.
 
-## 6. The self-check (optional)
+## 7. The self-check (optional)
 
 With the checkbox, `STORE3D_SELF_CHECK=true`, or `self_check=True`: the viewer is screenshotted (3D, plan, front,
 walk-through), Claude reviews the pictures, and its fixes (a fixture's parts, or which way an item faces) are validated and
 applied, at most two rounds. Improved designs are saved to the cache. It needs `pip install playwright` and a Chrome
 or Chromium. Positions and sizes always come from the DXF and are never changed.
 
-## 7. What is in the repo
+## 8. What is in the repo
 
 ```
 backend/store3d/     the Python package: parse.py, digest.py, ai.py + prompts.py (ALL Claude calls and prompts),
                      validate.py, scene.py, cache.py, selfcheck.py, screenshot.py, pipeline.py, api.py, config.py,
+                     rules.py + rules.json (retail rules), optimize.py (layout proposals),
                      parts_spec.md (the 3D parts vocabulary shared by the prompt and the renderer)
 backend/main.py      uvicorn main:app: API + web page
 frontend/            index.html + app.js (upload page), viewer.html (standalone viewer), viewer/ (StoreViewer, build, parts)
@@ -153,10 +183,10 @@ Rules the code follows: Claude never outputs coordinates or code (only JSON usin
 footprint); every Claude reply is validated before use and falls back to a labelled box instead of crashing; no brand,
 sub-brand or fixture name appears in the code.
 
-## 8. Tests and checks
+## 9. Tests and checks
 
 ```bash
-cd backend && pytest                    # 357 tests; the ones that need real DXFs skip themselves if test_cases/ is empty
+cd backend && pytest                    # about 390 tests; the ones that need real DXFs skip themselves if test_cases/ is empty
 python tools/e2e_check.py               # drives the web page in a real browser (needs Chrome/Chromium, Playwright)
 python tools/poc.py plan.dxf            # DXF -> scenes/plan.scene.json from the command line
 ```
@@ -164,7 +194,7 @@ python tools/poc.py plan.dxf            # DXF -> scenes/plan.scene.json from the
 The DXF files in `test_cases/` are not in git (large, and they are your data). Put plans there (any `*.dxf`) to run the
 parser/pipeline tests and the end-to-end check on your own files.
 
-## 9. Limits
+## 10. Limits
 
 * Brand colours and looks come from Claude's general knowledge unless you upload guidelines.
 * Cryptic block names (`92.52`, `rr`) are guessed from size and layer; the guesses are listed as assumptions.
