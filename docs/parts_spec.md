@@ -157,7 +157,10 @@ Unknown material names are replaced with `white` and a warning.
 | shape is one of `box`, `cylinder`, `shelves`, `text_panel`, `wedge`, `sphere`, `ring`, `prism` | part dropped, warning |
 | `prism` has 3–12 points and a non-crossing outline; `wedge` has a valid `low_side` and `low_mm`; `ring` thickness is smaller than its radius | part dropped, warning |
 | fractions inside 0–1, ranges ascending | clamped / swapped, warning |
-| `z` inside 0 to `height_mm`, and `height_mm` 300–3500 | clamped, warning; bad `height_mm` → labelled box |
+| `height_mm` 300–3500 | otherwise → labelled box |
+| a part rises above `height_mm` | `height_mm` is raised to the highest part (max 3500), warning |
+| `z` missing on a part | the part gets the full height `[0, height_mm]`, warning |
+| `z` outside 0 to `height_mm` (after the raise above) | clamped, warning |
 | 1–12 parts, at least one survives | otherwise → labelled box |
 | design key matches a block name in the digest | ignored, warning |
 | `entity_fixes` id exists and `facing` is one of the four values | ignored, warning |

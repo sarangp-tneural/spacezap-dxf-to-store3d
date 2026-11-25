@@ -1,0 +1,1528 @@
+{
+ "store_type": "Jewellery retail store",
+ "brand": {
+  "id": "tanishq",
+  "name": "Tanishq",
+  "confidence": 0.55
+ },
+ "sub_brands": [
+  "EE",
+  "MINIMAL",
+  "CELEBRATION",
+  "ETHNIC SILVER",
+  "REGAL WEDDING"
+ ],
+ "theme": {
+  "sub_brand_colors": {
+   "EE": "#2a6f97",
+   "MINIMAL": "#b08d57",
+   "CELEBRATION": "#8c1c13",
+   "ETHNIC SILVER": "#9aa5b1",
+   "REGAL WEDDING": "#6a1b4d"
+  },
+  "wall_height_mm": 3200,
+  "glass_height_mm": 3000,
+  "materials": {
+   "wall": "#f4efe6",
+   "floor": "#d9d2c5"
+  },
+  "signage": {
+   "front_text": "TANISHQ"
+  }
+ },
+ "layer_roles": {
+  "BDRY": "ignore",
+  "STAIRS": "ignore",
+  "WALL": "wall",
+  "MS": "ignore",
+  "Rolling Shutter": "ignore",
+  "COL": "column",
+  "ELEVATION": "ignore",
+  "Store outline": "outline",
+  "TNAI REF": "ignore",
+  "1. EE": "fixture",
+  "6.VM": "fixture",
+  "3. CELEBRATION": "fixture",
+  "4. ETHNIC SILVER": "fixture",
+  "5. REGAL WEDDING": "fixture",
+  "2. MINIMAL": "fixture",
+  "BOH": "fixture",
+  "5.POS": "fixture",
+  "PARTITION": "partition",
+  "boh_outline": "zone",
+  "GLASS": "glass",
+  "door": "door",
+  "C - DOOR OPENING": "door"
+ },
+ "zones": {
+  "boh_outline": {
+   "label": "Back of house",
+   "floor": "#bfb8ab"
+  }
+ },
+ "fixtures": {
+  "spinner": {
+   "display_name": "Spinner display",
+   "sub_brand": "EE",
+   "height_mm": 1500,
+   "parts": [
+    {
+     "shape": "cylinder",
+     "material": "dark",
+     "u": 0.5,
+     "v": 0.5,
+     "r_mm": 200,
+     "low_mm": 0,
+     "low_side": "front",
+     "text": "",
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  "MIRROR": {
+   "display_name": "Mirror",
+   "sub_brand": null,
+   "height_mm": 1800,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      60
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "mirror",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0.4,
+      0.6
+     ],
+     "z": [
+      60,
+      1800
+     ]
+    }
+   ]
+  },
+  "CB1": {
+   "display_name": "Celebration wall unit",
+   "sub_brand": "CELEBRATION",
+   "height_mm": 2400,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      0.1
+     ],
+     "z": [
+      0,
+      2400
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      110
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.1,
+      0.9
+     ],
+     "z": [
+      900,
+      2000
+     ],
+     "step_mm": 300
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      1,
+      1
+     ],
+     "z": [
+      2100,
+      2380
+     ],
+     "text": "CELEBRATION"
+    }
+   ]
+  },
+  "ES2": {
+   "display_name": "Ethnic Silver wall unit",
+   "sub_brand": "ETHNIC SILVER",
+   "height_mm": 2400,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      0.1
+     ],
+     "z": [
+      0,
+      2400
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      110
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.1,
+      0.9
+     ],
+     "z": [
+      900,
+      2000
+     ],
+     "step_mm": 300
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      1,
+      1
+     ],
+     "z": [
+      2100,
+      2380
+     ],
+     "text": "ETHNIC SILVER"
+    }
+   ]
+  },
+  "rr": {
+   "display_name": "Regal Wedding wall unit",
+   "sub_brand": "REGAL WEDDING",
+   "height_mm": 2400,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      0.15
+     ],
+     "z": [
+      0,
+      2400
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      110
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.15,
+      0.9
+     ],
+     "z": [
+      900,
+      2000
+     ],
+     "step_mm": 300
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      1,
+      1
+     ],
+     "z": [
+      2100,
+      2380
+     ],
+     "text": "REGAL"
+    }
+   ]
+  },
+  "CB2": {
+   "display_name": "Celebration wall unit",
+   "sub_brand": "CELEBRATION",
+   "height_mm": 2400,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      0.1
+     ],
+     "z": [
+      0,
+      2400
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      110
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.1,
+      0.9
+     ],
+     "z": [
+      900,
+      2000
+     ],
+     "step_mm": 300
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      1,
+      1
+     ],
+     "z": [
+      2100,
+      2380
+     ],
+     "text": "CELEBRATION"
+    }
+   ]
+  },
+  "LITV": {
+   "display_name": "Lit VM panel",
+   "sub_brand": null,
+   "height_mm": 2000,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      100
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "light",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0.2,
+      0.8
+     ],
+     "z": [
+      100,
+      2000
+     ]
+    }
+   ]
+  },
+  "92.52": {
+   "display_name": "Minimal pedestal",
+   "sub_brand": "MINIMAL",
+   "height_mm": 1100,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      1000
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      1000,
+      1100
+     ]
+    }
+   ]
+  },
+  "92.5m1": {
+   "display_name": "Minimal wall unit",
+   "sub_brand": "MINIMAL",
+   "height_mm": 2400,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      0.1
+     ],
+     "z": [
+      0,
+      2400
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      110
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.1,
+      0.9
+     ],
+     "z": [
+      900,
+      2000
+     ],
+     "step_mm": 300
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      1,
+      1
+     ],
+     "z": [
+      2100,
+      2380
+     ],
+     "text": "MINIMAL"
+    }
+   ]
+  },
+  "EE 3": {
+   "display_name": "EE wall unit",
+   "sub_brand": "EE",
+   "height_mm": 2400,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      0.1
+     ],
+     "z": [
+      0,
+      2400
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      110
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.1,
+      0.9
+     ],
+     "z": [
+      900,
+      2000
+     ],
+     "step_mm": 300
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      1,
+      1
+     ],
+     "z": [
+      2100,
+      2380
+     ],
+     "text": "EE"
+    }
+   ]
+  },
+  "partition_mirror": {
+   "display_name": "Partition mirror",
+   "sub_brand": null,
+   "height_mm": 1800,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "mirror",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      100,
+      1800
+     ]
+    }
+   ]
+  },
+  "ES4": {
+   "display_name": "Ethnic Silver display counter",
+   "sub_brand": "ETHNIC SILVER",
+   "height_mm": 1100,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      900
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      900,
+      1100
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      1090,
+      1100
+     ]
+    }
+   ]
+  },
+  "boh_table": {
+   "display_name": "Staff table",
+   "sub_brand": null,
+   "height_mm": 750,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      700,
+      750
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "steel",
+     "u": [
+      0.05,
+      0.1
+     ],
+     "v": [
+      0.05,
+      0.1
+     ],
+     "z": [
+      0,
+      700
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "steel",
+     "u": [
+      0.9,
+      0.95
+     ],
+     "v": [
+      0.9,
+      0.95
+     ],
+     "z": [
+      0,
+      700
+     ]
+    }
+   ]
+  },
+  "UPS": {
+   "display_name": "UPS unit",
+   "sub_brand": null,
+   "height_mm": 600,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      600
+     ]
+    }
+   ]
+  },
+  "storage_rack": {
+   "display_name": "Storage rack",
+   "sub_brand": null,
+   "height_mm": 2000,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "steel",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      0.05
+     ],
+     "z": [
+      0,
+      2000
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "steel",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      200,
+      1900
+     ],
+     "step_mm": 425
+    }
+   ]
+  },
+  "POS_BACK": {
+   "display_name": "POS back counter",
+   "sub_brand": null,
+   "height_mm": 2100,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      900
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      900,
+      960
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0,
+      0.3
+     ],
+     "z": [
+      1200,
+      1900
+     ],
+     "step_mm": 350
+    }
+   ]
+  },
+  "CASH_COUNTER": {
+   "display_name": "Cash counter",
+   "sub_brand": null,
+   "height_mm": 1060,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      1000
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      1000,
+      1060
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.7,
+      0.95
+     ],
+     "v": [
+      0.2,
+      0.5
+     ],
+     "z": [
+      1060,
+      1300
+     ]
+    }
+   ]
+  },
+  "POS_GIFT": {
+   "display_name": "Gifting counter",
+   "sub_brand": null,
+   "height_mm": 1060,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      1000
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      1000,
+      1060
+     ]
+    }
+   ]
+  },
+  "IMPULSE": {
+   "display_name": "Impulse display",
+   "sub_brand": null,
+   "height_mm": 1100,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      900
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      900,
+      1100
+     ]
+    }
+   ]
+  },
+  "EE HOTSPOT TABLE": {
+   "display_name": "EE hotspot table",
+   "sub_brand": "EE",
+   "height_mm": 900,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      800
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      800,
+      900
+     ]
+    }
+   ]
+  },
+  "EE 2": {
+   "display_name": "EE display table",
+   "sub_brand": "EE",
+   "height_mm": 1100,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      800
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      800,
+      1100
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      1090,
+      1100
+     ]
+    }
+   ]
+  },
+  "M3": {
+   "display_name": "Minimal display table",
+   "sub_brand": "MINIMAL",
+   "height_mm": 1100,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      800
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      800,
+      1100
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      1090,
+      1100
+     ]
+    }
+   ]
+  },
+  "CB6": {
+   "display_name": "Celebration island",
+   "sub_brand": "CELEBRATION",
+   "height_mm": 1100,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      850
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.02,
+      0.98
+     ],
+     "z": [
+      850,
+      1100
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      1090,
+      1100
+     ]
+    }
+   ]
+  },
+  "CB 3": {
+   "display_name": "Celebration display",
+   "sub_brand": "CELEBRATION",
+   "height_mm": 1100,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      850
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.02,
+      0.98
+     ],
+     "z": [
+      850,
+      1100
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      1090,
+      1100
+     ]
+    }
+   ]
+  },
+  "CB4": {
+   "display_name": "Celebration island",
+   "sub_brand": "CELEBRATION",
+   "height_mm": 1100,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      850
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.02,
+      0.98
+     ],
+     "z": [
+      850,
+      1100
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      1090,
+      1100
+     ]
+    }
+   ]
+  },
+  "RW2": {
+   "display_name": "Regal Wedding display",
+   "sub_brand": "REGAL WEDDING",
+   "height_mm": 1100,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      850
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.02,
+      0.98
+     ],
+     "z": [
+      850,
+      1100
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      1090,
+      1100
+     ]
+    }
+   ]
+  },
+  "ES3": {
+   "display_name": "Ethnic Silver display",
+   "sub_brand": "ETHNIC SILVER",
+   "height_mm": 1100,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      0,
+      850
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.02,
+      0.98
+     ],
+     "z": [
+      850,
+      1100
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0,
+      1
+     ],
+     "z": [
+      1090,
+      1100
+     ]
+    }
+   ]
+  },
+  "CB VANITY": {
+   "display_name": "Vanity table",
+   "sub_brand": "CELEBRATION",
+   "height_mm": 1500,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0.3,
+      1
+     ],
+     "z": [
+      0,
+      750
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0,
+      1
+     ],
+     "v": [
+      0.3,
+      1
+     ],
+     "z": [
+      750,
+      800
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "mirror",
+     "u": [
+      0.1,
+      0.9
+     ],
+     "v": [
+      0.3,
+      0.35
+     ],
+     "z": [
+      800,
+      1500
+     ]
+    }
+   ]
+  }
+ },
+ "entity_fixes": [
+  {
+   "id": "e151",
+   "main_door": true
+  }
+ ],
+ "assumptions": [
+  "Brand guessed as Tanishq from layer names (EE, Minimal, Celebration, Ethnic Silver, Regal Wedding) and TNAI REF layer; low confidence.",
+  "'92.52' and '92.5m1' guessed as small Minimal pedestal and wall unit by size.",
+  "'rr' guessed as Regal Wedding wall units (468x1350 against wall).",
+  "spinner treated as a rotating display post.",
+  "Front shopfront on -y with glass; main door is doors_d_1500."
+ ]
+}
