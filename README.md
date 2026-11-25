@@ -48,6 +48,8 @@ labelled box. All settings live in one object, `store3d.Config` (read from `.env
 | `STORE3D_SELF_CHECK` | review screenshots and fix problems by default | false |
 | `STORE3D_FRONTEND_DIR` | the viewer files, needed only for the self-check | `frontend/` in a checkout |
 
+> The web page and viewer share one look (frontend/style.css): white and ink with a mint accent, light and dark. Fixture and wall colours still come from the scene's theme.
+
 ## 2. Run it
 
 ```bash

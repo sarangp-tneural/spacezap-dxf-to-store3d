@@ -101,7 +101,7 @@ def main():
 
             # 3b. the rule panel (6.2): nine rules, a score, and a click outlines the fixtures involved
             results.append(("rule panel lists 9 rules", page.locator("#rules .rule").count() == 9))
-            results.append(("rule score shown", "pass" in page.inner_text("#rules-score")))
+            results.append(("rule score shown", "/" in page.inner_text("#rules-score")))
             failing = page.locator("#rules .rule.fail:not([disabled])")
             failing.first.click()
             results.append(("clicking a rule outlines fixtures", page.evaluate("window.__store3d.viewer.highlights.length") > 0))

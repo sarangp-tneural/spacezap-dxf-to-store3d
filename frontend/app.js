@@ -178,6 +178,12 @@ function ensureViewer() {
   return state.viewer;
 }
 
+function syncWalkUi() {                                // the arrow pad and hint only make sense while walking
+  const walking = state.viewer && state.viewer.view === 'walk';
+  $('pad').hidden = $('hint').hidden = !walking;
+  $('t-zones').disabled = !!walking;
+}
+
 function markView(view) {
   document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
 }
@@ -195,9 +201,11 @@ async function showOption(index) {
   viewer.load(scene);
   viewer.setWallMode($('walls').value);
   markView('iso');
+  syncWalkUi();
   state.activeRule = null;
   $('panel').scrollTop = 0;
 
+  $('bar-sub').textContent = `${(scene.size[0] / 1000).toFixed(1)} × ${(scene.size[1] / 1000).toFixed(1)} m · ${scene.items.length} fixtures`;
   $('brand-name').textContent = scene.brand.name;
   $('brand-sub').textContent = `${scene.store_type} · ${(scene.size[0] / 1000).toFixed(1)} × ${(scene.size[1] / 1000).toFixed(1)} m · ` +
                                `${scene.items.length} fixtures · ${scene.source.file}`;
@@ -232,7 +240,8 @@ function renderRules(scene) {
   const report = scene.rules;
   $('rules-block').hidden = !report;
   if (!report) return;
-  $('rules-score').textContent = `${report.passed}/${report.total} pass`;
+  $('rules-score').textContent = `${report.passed}/${report.total}`;
+  $('score-block').classList.toggle('all', report.passed === report.total);
   $('rules').replaceChildren(...report.rules.map((rule) => {
     const kind = rule.passed === true ? 'pass' : rule.passed === false ? 'fail' : 'na';
     const mark = { pass: '✓', fail: '✗', na: '–' }[kind];
@@ -253,6 +262,26 @@ function renderRules(scene) {
 
 // ---------------------------------------------------------------- layout options (6.3)
 
+/** A small plan drawing of a scene: the outline and every fixture footprint (numbers only, nothing from scene text). */
+function miniPlan(scene) {
+  const [sx, sy] = scene.size, ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const pad = Math.max(sx, sy) * 0.03;
+  svg.setAttribute('viewBox', `${-pad} ${-pad} ${sx + 2 * pad} ${sy + 2 * pad}`);
+  svg.setAttribute('aria-hidden', 'true');
+  const add = (tag, attrs) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); svg.append(n); };
+  const flip = (y) => sy - y;                          // plan y goes up, svg y goes down
+  if (scene.outline) {
+    add('polygon', { points: scene.outline.map(([x, y]) => `${x},${flip(y)}`).join(' '), fill: 'currentColor', 'fill-opacity': '.08',
+                     stroke: 'currentColor', 'stroke-opacity': '.6', 'stroke-width': pad });
+  }
+  for (const it of scene.items) {
+    const [x0, y0, x1, y1] = it.b;
+    add('rect', { x: x0, y: flip(y1), width: x1 - x0, height: y1 - y0, fill: 'currentColor', 'fill-opacity': '.55' });
+  }
+  return svg;
+}
+
 function renderOptions() {
   const many = state.options.length > 1;
   $('options').hidden = !many;
@@ -260,11 +289,13 @@ function renderOptions() {
   const best = Math.max(...state.options.map((o) => (o.scene.rules ? o.scene.rules.passed : -1)));
   $('option-list').replaceChildren(...state.options.map((o, i) => {
     const sc = o.scene;
-    const card = el('button', { className: 'option', type: 'button' },
+    const all = sc.rules && sc.rules.passed === sc.rules.total;
+    const text = el('span', { className: 'info' },
       el('span', { className: 'name', textContent: `#${i + 1} ${stem(o.name)}` }),
-      el('span', { className: 'score', textContent: score(sc) }),
-      el('span', { className: 'sub', textContent: `${sc.items.length} fixtures` }));
-    if (sc.rules && sc.rules.passed === best) card.append(el('span', { className: 'best', textContent: 'most rules passed' }));
+      el('span', { className: 'sub', textContent: `${sc.items.length} fixtures` }),
+      el('span', { className: `score${all ? ' all' : ''}`, textContent: sc.rules ? `${score(sc)} rules met` : '' }));
+    if (sc.rules && sc.rules.passed === best) text.append(el('span', { className: 'best', textContent: 'most rules passed' }));
+    const card = el('button', { className: 'option', type: 'button' }, miniPlan(sc), text);
     card.setAttribute('role', 'radio');
     card.setAttribute('aria-checked', String(i === state.current));
     card.onclick = () => showOption(i);
@@ -324,7 +355,13 @@ $('download').onclick = () => {
   link.click();
   URL.revokeObjectURL(link.href);
 };
-document.querySelectorAll('#views button').forEach((b) => b.onclick = () => { state.viewer.setView(b.dataset.view); markView(b.dataset.view); });
+document.querySelectorAll('#views button').forEach((b) => b.onclick = () => { state.viewer.setView(b.dataset.view); markView(b.dataset.view); syncWalkUi(); });
+$('t-labels').onclick = (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); state.viewer.setLabels(on); };
+$('t-zones').onclick = (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); state.viewer.setZoneNames(on); };
+document.querySelectorAll('#pad button').forEach((b) => {      // hold a pad button = hold the key
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); state.viewer.keys.add(b.dataset.k); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => state.viewer.keys.delete(b.dataset.k));
+});
 $('walls').onchange = () => state.viewer && state.viewer.setWallMode($('walls').value);
 $('panel-toggle').onclick = () => {
   const closed = $('panel').classList.toggle('closed');

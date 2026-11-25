@@ -6,6 +6,7 @@
 //   viewer.setWallMode('full' | 'low' | 'hidden');
 //   viewer.dispose();
 //
+// Look: warm sun + soft sky light, ACES tone mapping, fog and background taken from the page's --scene colour.
 // Everything that depends on the store (camera centre, shadow area, wall height, walking start) is computed
 // from scene.size, scene.theme, scene.outline and scene.doors: nothing is tuned for one store.
 import * as THREE from 'three';
@@ -25,6 +26,8 @@ function insidePolygon(x, y, poly) {                      // ray casting, plan m
   return inside;
 }
 
+const sceneSpan = (scene) => Math.max(...scene.size) * MM;
+
 export class StoreViewer {
   constructor(container, { onSelect = () => {}, background = '#e9eaec' } = {}) {
     this.container = container;
@@ -36,6 +39,10 @@ export class StoreViewer {
     this.keys = new Set();
     this.selection = null;
     this.highlights = [];
+    this.showLabels = false;
+    this.showZones = true;
+    this.tags = [];
+    this.view = 'iso';
 
     const { clientWidth: w, clientHeight: h } = container;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -43,15 +50,27 @@ export class StoreViewer {
     this.renderer.setSize(w || innerWidth, h || innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
+    this.overlay = document.createElement('div');                 // fixture labels and zone names (HTML on top of the canvas)
+    this.overlay.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden';
+    this.tip = document.createElement('div');                     // hover tooltip
+    this.tip.id = 'tip';
+    container.append(this.overlay, this.tip);
 
+    this.fallbackBackground = background;
     this.three = new THREE.Scene();
-    this.three.background = new THREE.Color(background);
+    this.applyBackground();
     this.camera = new THREE.PerspectiveCamera(45, (w || innerWidth) / (h || innerHeight), 0.05, 300);
     this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
+    this.orbit.enableDamping = true;
+    this.orbit.dampingFactor = 0.08;
+    this.orbit.maxPolarAngle = Math.PI * 0.49;
     this.look = new PointerLockControls(this.camera, this.renderer.domElement);
-    this.three.add(new THREE.HemisphereLight('#ffffff', '#9a9fa8', 1.1));
-    this.sun = new THREE.DirectionalLight('#ffffff', 0.9);
+    this.three.add(new THREE.HemisphereLight('#ffffff', '#b9b2a6', 1.0));
+    this.sun = new THREE.DirectionalLight('#fff4e6', 1.0);
     this.sun.castShadow = true;
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
@@ -65,9 +84,32 @@ export class StoreViewer {
     addEventListener('keydown', this._onKeyDown);
     addEventListener('keyup', this._onKeyUp);
     this.renderer.domElement.addEventListener('click', this._onClick);
+    this._onMove = (e) => this.hover(e);
+    this.renderer.domElement.addEventListener('pointermove', this._onMove);
+    this._themeWatch = new MutationObserver(() => this.applyBackground());       // light/dark switch
+    this._themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    this._scheme = matchMedia('(prefers-color-scheme: dark)');
+    this._scheme.addEventListener('change', this._onScheme = () => this.applyBackground());
 
     this.clock = new THREE.Clock();
     this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  // ------------------------------------------------------------ look
+
+  /** The page colour behind the model (CSS --scene on the container), and fog of the same colour. */
+  applyBackground() {
+    const css = getComputedStyle(this.container).backgroundColor;
+    const transparent = !css || css === 'transparent' || css === 'rgba(0, 0, 0, 0)';
+    this.three.background = new THREE.Color(transparent ? this.fallbackBackground : css);
+    this.fogColor = this.three.background;
+    this.updateFog();
+  }
+
+  updateFog() {
+    if (!this.scene) { this.three.fog = null; return; }
+    const span = Math.max(...this.scene.size) * MM;
+    this.three.fog = new THREE.Fog(this.fogColor, span * 3, span * 8);
   }
 
   // ------------------------------------------------------------ loading
@@ -80,6 +122,10 @@ export class StoreViewer {
     this.walls = built.walls;
     this.fixtures = built.fixtures;
     this.three.add(this.content);
+    this.updateFog();
+    this.orbit.minDistance = 0.8;
+    this.orbit.maxDistance = Math.max(sceneSpan(scene) * 4, 10);
+    this.buildTags();
     this.selection = null;
     this.highlight([]);
 
@@ -176,14 +222,8 @@ export class StoreViewer {
 
   pick(e) {
     if (this.mode === 'walk' && this.look.isLocked) return;
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(mouse, this.camera);
-    const hit = ray.intersectObjects(this.fixtures, true)[0];
-    if (!hit) return this.select(null);
-    let obj = hit.object;
-    while (obj && !obj.userData.itemId) obj = obj.parent;
+    const obj = this.fixtureAt(e);
+    if (!obj) return this.select(null);
     this.select(obj);
   }
 
@@ -211,12 +251,91 @@ export class StoreViewer {
     this.onSelect({ ...group.userData });
   }
 
+  // ------------------------------------------------------------ labels and hover
+
+  /** Labels for every zone (its name) and every fixture (its display name), placed in 3D and projected each frame. */
+  buildTags() {
+    this.overlay.replaceChildren();
+    this.tags = [];
+    const wallH = this.scene.theme.wall_height_mm * MM;
+    for (const zone of Object.values(this.scene.zones || {})) {
+      if (!zone.label || !zone.b) continue;
+      const [x0, y0, x1, y1] = zone.b;
+      this.addTag('zl', zone.label, new THREE.Vector3((x0 + x1) / 2 * MM, wallH + 0.15, -(y0 + y1) / 2 * MM), 'zone');
+    }
+    for (const group of this.fixtures) {
+      const box = new THREE.Box3().setFromObject(group), c = box.getCenter(new THREE.Vector3());
+      this.addTag('lb', group.userData.display_name, new THREE.Vector3(c.x, box.max.y + 0.08, c.z), 'fixture');
+    }
+  }
+
+  addTag(className, text, position, kind) {
+    const node = Object.assign(document.createElement('div'), { className, textContent: text });
+    node.hidden = true;
+    this.overlay.append(node);
+    this.tags.push({ node, position, kind });
+  }
+
+  setLabels(on) { this.showLabels = on; }
+  setZoneNames(on) { this.showZones = on; }
+
+  placeTags() {
+    const w = this.container.clientWidth, h = this.container.clientHeight, v = new THREE.Vector3();
+    for (const tag of this.tags) {
+      const wanted = tag.kind === 'zone' ? this.showZones && this.mode !== 'walk' : this.showLabels;
+      if (!wanted) { tag.node.hidden = true; continue; }
+      v.copy(tag.position).project(this.camera);
+      const visible = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+      tag.node.hidden = !visible;
+      if (!visible) continue;
+      tag.node.style.left = `${((v.x + 1) / 2 * w).toFixed(1)}px`;
+      tag.node.style.top = `${((1 - v.y) / 2 * h).toFixed(1)}px`;
+    }
+  }
+
+  /** Outline the fixture under the mouse and show its name (mouse only, not while walking or dragging). */
+  hover(e) {
+    const clear = () => {
+      if (this.hovered) { this.three.remove(this.hovered); this.hovered = null; }
+      this.tip.style.display = 'none';
+      this.renderer.domElement.style.cursor = '';
+    };
+    if (e.pointerType !== 'mouse' || e.buttons || this.mode === 'walk') return clear();
+    const group = this.fixtureAt(e);
+    if (!group) return clear();
+    if (!this.hovered || this.hovered.userData.group !== group) {
+      if (this.hovered) this.three.remove(this.hovered);
+      this.hovered = new THREE.BoxHelper(group, '#6b6f73');
+      this.hovered.userData.group = group;
+      this.three.add(this.hovered);
+    }
+    const rect = this.container.getBoundingClientRect();
+    this.tip.textContent = group.userData.display_name;
+    this.tip.style.left = `${e.clientX - rect.left}px`;
+    this.tip.style.top = `${e.clientY - rect.top}px`;
+    this.tip.style.display = 'block';
+    this.renderer.domElement.style.cursor = 'pointer';
+  }
+
+  fixtureAt(e) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(mouse, this.camera);
+    const hit = ray.intersectObjects(this.fixtures, true)[0];
+    if (!hit) return null;
+    let obj = hit.object;
+    while (obj && !obj.userData.itemId) obj = obj.parent;
+    return obj || null;
+  }
+
   // ------------------------------------------------------------ loop
 
   frame() {
     const dt = Math.min(this.clock.getDelta(), 0.1);
     if (this.mode === 'walk') this.walk(dt); else this.orbit.update();
     this.renderer.render(this.three, this.camera);
+    this.placeTags();
   }
 
   resize() {
@@ -232,6 +351,11 @@ export class StoreViewer {
     removeEventListener('keydown', this._onKeyDown);
     removeEventListener('keyup', this._onKeyUp);
     this.renderer.domElement.removeEventListener('click', this._onClick);
+    this.renderer.domElement.removeEventListener('pointermove', this._onMove);
+    this._themeWatch.disconnect();
+    this._scheme.removeEventListener('change', this._onScheme);
+    this.overlay.remove();
+    this.tip.remove();
     if (this.content) this.disposeObject(this.content);
     this.renderer.dispose();
     this.renderer.domElement.remove();

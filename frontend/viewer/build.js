@@ -34,6 +34,25 @@ function glassRect(side, size, a, b) {
            '-x': [0, a, t, b], '+x': [size[0] - t, a, size[0], b] }[side];
 }
 
+/** A square tile pattern in the zone's own colour: base fill, slightly darker grout lines. Repeats every `tilesPerRepeat` tiles. */
+function tileTexture(color, tilesPerRepeat = 4) {
+  const size = 256, cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const g = cv.getContext('2d');
+  g.fillStyle = color;
+  g.fillRect(0, 0, size, size);
+  g.strokeStyle = 'rgba(0,0,0,0.10)';
+  g.lineWidth = 2;
+  for (let i = 0; i <= size; i += size / tilesPerRepeat) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, size); g.stroke();
+    g.beginPath(); g.moveTo(0, i); g.lineTo(size, i); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
 export function buildStore(scene) {
   const theme = scene.theme, wallH = theme.wall_height_mm, size = scene.size;
   const root = new THREE.Group();
@@ -42,10 +61,21 @@ export function buildStore(scene) {
 
   const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
 
-  // floor: the store outline, then each named zone on top in its own colour
-  if (scene.outline) root.add(extrude(new THREE.Shape(plan(scene.outline)), 20, std(theme.materials.floor), -20));
+  // ground around the store, a darker slab under it, then the floor: each named zone on top in its own tiled colour
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), std('#dcd9d2', { roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(size[0] / 2 * MM, -0.081, -size[1] / 2 * MM);
+  ground.receiveShadow = true;
+  root.add(ground);
+  const floorMat = (color) => {                       // extruded UVs are in plan mm; one texture repeat = 4 tiles of 1.2 m
+    const tex = tileTexture(color);
+    tex.repeat.set(1 / 4800, 1 / 4800);
+    return std('#ffffff', { map: tex, roughness: 0.6 });
+  };
+  if (scene.outline) root.add(extrude(new THREE.Shape(plan(scene.outline)), 60, std('#7d8084'), -80));
+  if (scene.outline) root.add(extrude(new THREE.Shape(plan(scene.outline)), 20, floorMat(theme.materials.floor), -20));
   for (const zone of Object.values(scene.zones)) {
-    if (zone.poly) root.add(extrude(new THREE.Shape(plan(zone.poly)), 4, std(zone.floor), 1));
+    if (zone.poly) root.add(extrude(new THREE.Shape(plan(zone.poly)), 4, floorMat(zone.floor), 1));
   }
 
   // walls (a wall can have holes), columns, partitions
@@ -53,7 +83,12 @@ export function buildStore(scene) {
   for (const w of scene.walls) {
     const shape = new THREE.Shape(plan(w.o));
     for (const h of w.h) shape.holes.push(new THREE.Path(plan(h)));
-    walls.add(extrude(shape, wallH, wallMat));
+    const wall = extrude(shape, wallH, wallMat);
+    walls.add(wall);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(wall.geometry, 30),       // fine outline, as in an architect's model
+                                         new THREE.LineBasicMaterial({ color: 0x55585c, transparent: true, opacity: 0.45 }));
+    edges.position.copy(wall.position);
+    walls.add(edges);
   }
   const columnMat = std('#cfcac2');
   for (const c of scene.columns) walls.add(slab(c, 0, wallH, columnMat));
@@ -63,9 +98,17 @@ export function buildStore(scene) {
 
   // glass shopfront
   const glassMat = std('#bcd6e0', { transparent: true, opacity: 0.35, roughness: 0.1 });
+  const frameMat = std('#2b2c2e', { metalness: 0.4, roughness: 0.4 });
+  const horizontal = scene.front_side === '-y' || scene.front_side === '+y';
   for (const [a, b] of scene.glass) {
     const rect = glassRect(scene.front_side, size, a, b);
-    if (rect) root.add(slab(rect, 0, theme.glass_height_mm, glassMat));
+    if (!rect) continue;
+    root.add(slab(rect, 0, theme.glass_height_mm, glassMat));
+    const bars = Math.max(1, Math.round((b - a) / 1200));                     // a thin dark mullion about every 1.2 m
+    for (let i = 0; i <= bars; i++) {
+      const at = a + (b - a) * i / bars, edge = scene.front_side === '-y' || scene.front_side === '-x' ? 0 : (horizontal ? size[1] : size[0]) - 40;
+      root.add(slab(horizontal ? [at - 20, edge, at + 20, edge + 40] : [edge, at - 20, edge + 40, at + 20], 0, theme.glass_height_mm, frameMat));
+    }
   }
 
   // doors: a marker on the floor (green = main entrance)

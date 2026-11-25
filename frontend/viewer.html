@@ -4,20 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Store3D viewer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #e9eaec; --panel: #fffe; --text: #1d1f23; --muted: #6a6f78; --accent: #1f6feb; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #1b1d21; --panel: #25282ee6; --text: #e8eaed; --muted: #9aa0aa; } }
+  :root { --bg: #fff; --ink: #121212; --mute: #5d5f61; --line: #e2e1dd; --panel: rgba(255,255,255,.92); --mint: #b8f5d0; --mint-ink: #0d3b26; --scene: #ecebe6;
+          --text: var(--ink); --muted: var(--mute); color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121314; --ink: #f1f1ef; --mute: #a9abad; --line: #2c2e30;
+          --panel: rgba(22,23,25,.9); --scene: #1d1f21; color-scheme: dark; } }
   html, body { height: 100%; margin: 0; }
-  body { font: 14px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
-  #stage { position: fixed; inset: 0; }
-  #bar { position: fixed; top: 0; left: 0; right: 0; padding: 8px 16px; background: var(--panel); display: flex; gap: 8px;
-         align-items: center; flex-wrap: wrap; z-index: 2; }
-  #bar button, #bar select { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid #8884; background: transparent; color: inherit; cursor: pointer; }
-  #bar button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  body { font: 14px/1.4 Inter, system-ui, sans-serif; background: var(--bg); color: var(--ink); overflow: hidden; }
+  #stage { position: fixed; inset: 0; background: var(--scene); }
+  #bar { position: fixed; top: 0; left: 0; right: 0; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); display: flex; gap: 8px;
+         align-items: center; flex-wrap: wrap; z-index: 2; backdrop-filter: blur(8px); }
+  #bar b { font-family: "Space Grotesk", sans-serif; }
+  #bar button, #bar select { font: inherit; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+  #bar button.on { background: var(--mint); color: var(--mint-ink); border-color: transparent; }
   #info { position: fixed; left: 16px; bottom: 16px; max-width: min(440px, calc(100vw - 32px)); padding: 10px 14px;
-          background: var(--panel); border-radius: 8px; z-index: 2; }
-  #info .muted { color: var(--muted); font-size: 12px; }
+          background: var(--panel); border: 1px solid var(--line); border-radius: 14px; z-index: 2; backdrop-filter: blur(8px); }
+  #info .muted { color: var(--mute); font-size: 12px; }
   #warn { max-height: 120px; overflow: auto; font-size: 12px; color: #a35f00; margin-top: 4px; }
+  .lb { position: absolute; transform: translate(-50%,-100%); font-size: 12px; padding: 2px 7px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); white-space: nowrap; }
+  .zl { position: absolute; transform: translate(-50%,-50%); font: 700 13px "Space Grotesk", sans-serif; color: #fff; background: rgba(18,18,18,.78); padding: 4px 10px; border-radius: 20px; white-space: nowrap; }
+  #tip { position: absolute; pointer-events: none; font-size: 13px; padding: 5px 9px; border-radius: 8px; background: #121212; color: #fff; white-space: nowrap; transform: translate(12px,12px); display: none; }
 </style>
 <script type="importmap">
 { "imports": {
