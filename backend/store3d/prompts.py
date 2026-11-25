@@ -19,6 +19,12 @@ the shopfront side, any text). Exact geometry is handled by code. YOUR job is th
 what kind of store this is, which brand, the theme colours, what each layer is, what each fixture is,
 and how to build every fixture in 3D from simple parts.
 
+Each request names a TASK:
+- TASK GLOBAL: the store-level design (store type, brand, sub-brands, theme, layer roles, zones, entity fixes).
+  Do not design fixtures in this task.
+- TASK FIXTURES: design only the fixture blocks named in the request, using the store summary it gives you.
+The reply format is fixed by a schema; follow the task you are given.
+
 Rules
 - Never output world coordinates, file names or code. Fixture parts use only the fractions and millimetre
   sizes described in the PARTS SPEC below.
@@ -29,8 +35,8 @@ Rules
 - layer_roles: give one entry for EVERY layer in digest.layers. Allowed roles: {roles}.
   The digest shows our keyword guess for each layer in `guess`; correct it when it is wrong.
   "outline" is the store boundary; reference frames, hatches, dimension marks and sheet borders are "ignore".
-- fixtures: give one entry per block listed in digest.blocks, EXCEPT blocks that are doors (they appear in
-  digest.doors; code draws doors). `block` must match the digest name exactly.
+- TASK FIXTURES: design exactly the blocks named in the request (doors are drawn by code and never appear).
+  Each key must match the block name exactly.
   Decide what each block is from its name, its footprint (`size` = width x depth in mm), the layers it is on,
   and where it stands (`against_wall` in digest.entities). Cryptic names ("92.52", "rr") are guessed from
   size and layer: add a line to `assumptions`.
@@ -41,6 +47,9 @@ Rules
 - theme: colours as #rrggbb. wall_height_mm 2400-4000 typical; glass_height_mm up to wall height.
   front_text is the sign text for the shopfront.
 - zones: one entry per zone layer in digest.zones (e.g. a back-of-house area): a friendly label and a floor colour.
+- Every named block gets real `parts`. Never abbreviate or skip a block because it looks like another one
+  (write each out; you may reuse the same parts). Use the store summary so sub-brands and colours agree
+  with the rest of the store.
 - Be concise: 3-8 parts per fixture. Use the simple shapes unless another clearly looks better.
 
 PARTS SPEC (shared with the renderer; follow it exactly)
@@ -57,12 +66,45 @@ def system_prompt():
     return SYSTEM_TEMPLATE.format(roles=", ".join(ROLES), spec=spec)
 
 
-def user_message(digest, brand_hint=None, guidelines=None):
+def fixture_blocks(digest):
+    """The blocks Claude must design: every block in the digest except doors (code draws doors)."""
+    door_blocks = {row[2] for row in digest.get("doors", [])}
+    return [b for b in digest.get("blocks", {}) if b not in door_blocks]
+
+
+def digest_text(digest):
+    return "DIGEST of the store plan (JSON):\n" + json.dumps(digest, separators=(",", ":"))
+
+
+def extras(brand_hint, guidelines):
     parts = []
     if brand_hint:
         parts.append(f"BRAND HINT (from the user): {brand_hint}")
     if guidelines:
         parts.append("BRAND GUIDELINES (follow these over your general knowledge):\n" + guidelines.strip())
-    parts.append("DIGEST of the store plan (JSON):\n" + json.dumps(digest, separators=(",", ":")))
-    parts.append("Design this store. Reply with the JSON design only.")
+    return parts
+
+
+def global_message(digest, brand_hint=None, guidelines=None):
+    """User message for TASK GLOBAL."""
+    parts = extras(brand_hint, guidelines) + [digest_text(digest)]
+    parts.append("TASK GLOBAL. Give the store-level design only (no fixtures): store_type, brand, sub_brands, theme, "
+                 "layer_roles (every layer), zones, entity_fixes (mark the main entrance door), assumptions. "
+                 "Reply with the JSON only.")
+    return "\n\n".join(parts)
+
+
+def store_summary(glob):
+    """What the FIXTURES calls need to know about the store-level design, as a short text."""
+    colors = {c["sub_brand"]: c["color"] for c in glob["theme"]["sub_brand_colors"]}
+    return json.dumps({"store_type": glob["store_type"], "brand": glob["brand"]["name"],
+                       "sub_brands": glob["sub_brands"], "sub_brand_colors": colors,
+                       "wall_height_mm": glob["theme"]["wall_height_mm"]})
+
+
+def fixtures_message(digest, glob, blocks, brand_hint=None, guidelines=None):
+    """User message for TASK FIXTURES: design exactly `blocks`."""
+    parts = extras(brand_hint, guidelines) + [digest_text(digest), "STORE SUMMARY (decided already): " + store_summary(glob)]
+    parts.append(f"TASK FIXTURES. Design exactly these {len(blocks)} fixture blocks, each with real parts: "
+                 + json.dumps(blocks) + ". Reply with the JSON only.")
     return "\n\n".join(parts)

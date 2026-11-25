@@ -1,24 +1,34 @@
 """ALL Claude API calls live here.
 
-design_store(digest) -> the "Design store" reply in the v3 shape (dicts keyed by name).
+design_store(digest) -> the "Design store" result in the v3 shape (dicts keyed by name).
 
-Wire format vs. v3 shape: the API's structured output wants fixed-key objects, so Claude returns
-lists such as [{"block": "X", ...}]. `to_v3()` turns those into the dicts keyed by name that the rest
-of the pipeline (validate.py, scene.py) expects. The reply is only *parsed* here; strict checking of
-shapes, ranges and materials is validate.py's job.
+How it works (two stages, because one big reply was unreliable):
+  1. GLOBAL call: store type, brand, sub-brands, theme, layer roles, zones, entity fixes.
+  2. FIXTURE calls, a few blocks each, in parallel. The reply schema makes every block in the chunk a
+     REQUIRED key, so Claude cannot leave a fixture out. (Measured: with one big reply and the list
+     "one entry per block", Claude stopped after the first fixture in about half the runs. A schema with all
+     blocks required is rejected as too large above ~8 blocks, hence the chunks.)
+
+Wire format vs. v3 shape: the structured-output schema wants fixed-key objects, so some parts of the reply are
+lists such as [{"layer": "WALL", "role": "wall"}]. `to_v3()` turns them into the dicts the rest of the pipeline
+expects. The reply is only *parsed* here; strict checking of shapes, ranges and materials is validate.py's job.
 """
 import json
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import anthropic
 from dotenv import load_dotenv
 
-from .prompts import ROLES, system_prompt, user_message
+from .prompts import ROLES, fixture_blocks, fixtures_message, global_message, system_prompt
 
 ROOT = Path(__file__).resolve().parents[2]          # repo root (holds .env and logs/)
-MAX_TOKENS = 32000                                  # a design lists ~30 fixtures, each with parts
+GLOBAL_MAX_TOKENS = 8000
+CHUNK_MAX_TOKENS = 16000
+CHUNK_SIZE = 6                                      # blocks per fixture call (the schema limit is about 8)
+PARALLEL_CALLS = 6                                  # chunks run at once (each takes ~40 s, mostly schema compile)
 TIMEOUT_S = 240.0
 
 
@@ -41,11 +51,11 @@ def load_settings():
 def make_client(settings):
     if not settings["api_key"] or not settings["model"]:
         raise AIError("ANTHROPIC_API_KEY and CLAUDE_MODEL must be set in .env")
-    # the SDK retries connection errors / 429 / 5xx once; we retry bad replies once in design_store()
+    # the SDK retries connection errors / 429 / 5xx once; bad replies are retried in call_json()
     return anthropic.Anthropic(api_key=settings["api_key"], timeout=TIMEOUT_S, max_retries=1)
 
 
-# --------------------------------------------------------------------------- schema
+# --------------------------------------------------------------------------- schemas
 
 NUM_OR_RANGE = {"anyOf": [{"type": "number"}, {"type": "array", "items": {"type": "number"}}]}
 
@@ -65,16 +75,23 @@ PART_SCHEMA = {
     },
 }
 
-DESIGN_SCHEMA = {
+FIXTURE_SCHEMA = {
     "type": "object", "additionalProperties": False,
-    "required": ["store_type", "brand", "sub_brands", "theme", "layer_roles", "zones",
-                 "fixtures", "entity_fixes", "assumptions"],
+    "required": ["display_name", "sub_brand", "height_mm", "parts"],
+    "properties": {"display_name": {"type": "string"}, "sub_brand": {"type": ["string", "null"]},
+                   "height_mm": {"type": "number"}, "parts": {"type": "array", "items": PART_SCHEMA}}}
+
+STRINGS = {"type": "array", "items": {"type": "string"}}
+
+GLOBAL_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["store_type", "brand", "sub_brands", "theme", "layer_roles", "zones", "entity_fixes", "assumptions"],
     "properties": {
         "store_type": {"type": "string"},
         "brand": {"type": "object", "additionalProperties": False, "required": ["id", "name", "confidence"],
                   "properties": {"id": {"type": "string"}, "name": {"type": "string"},
                                  "confidence": {"type": "number"}}},
-        "sub_brands": {"type": "array", "items": {"type": "string"}},
+        "sub_brands": STRINGS,
         "theme": {"type": "object", "additionalProperties": False,
                   "required": ["sub_brand_colors", "wall_height_mm", "glass_height_mm",
                                "wall_color", "floor_color", "front_text"],
@@ -92,31 +109,37 @@ DESIGN_SCHEMA = {
             "type": "object", "additionalProperties": False, "required": ["layer", "label", "floor"],
             "properties": {"layer": {"type": "string"}, "label": {"type": "string"},
                            "floor": {"type": "string"}}}},
-        "fixtures": {"type": "array", "items": {
-            "type": "object", "additionalProperties": False,
-            "required": ["block", "display_name", "sub_brand", "height_mm", "parts"],
-            "properties": {"block": {"type": "string"}, "display_name": {"type": "string"},
-                           "sub_brand": {"type": ["string", "null"]}, "height_mm": {"type": "number"},
-                           "parts": {"type": "array", "items": PART_SCHEMA}}}},
         "entity_fixes": {"type": "array", "items": {
             "type": "object", "additionalProperties": False, "required": ["id"],
             "properties": {"id": {"type": "string"},
                            "facing": {"type": "string", "enum": ["+x", "-x", "+y", "-y"]},
                            "main_door": {"type": "boolean"}}}},
-        "assumptions": {"type": "array", "items": {"type": "string"}},
+        "assumptions": STRINGS,
     },
 }
 
 
+def chunk_schema(blocks):
+    """Reply schema for one fixture call: every block in `blocks` is a required key."""
+    return {
+        "type": "object", "additionalProperties": False, "required": ["fixtures", "assumptions"],
+        "$defs": {"fixture": FIXTURE_SCHEMA},
+        "properties": {
+            "fixtures": {"type": "object", "additionalProperties": False, "required": list(blocks),
+                         "properties": {b: {"$ref": "#/$defs/fixture"} for b in blocks}},
+            "assumptions": STRINGS},
+    }
+
+
 # --------------------------------------------------------------------------- wire -> v3 shape
 
-def to_v3(raw):
-    """List-style reply -> the v3 dicts keyed by name (roadmap 2.1)."""
-    theme = raw["theme"]
+def to_v3(glob, fixtures, extra_assumptions=()):
+    """GLOBAL reply (+ merged fixtures) -> the v3 dicts keyed by name (roadmap 2.1)."""
+    theme = glob["theme"]
     return {
-        "store_type": raw["store_type"],
-        "brand": raw["brand"],
-        "sub_brands": raw["sub_brands"],
+        "store_type": glob["store_type"],
+        "brand": glob["brand"],
+        "sub_brands": glob["sub_brands"],
         "theme": {
             "sub_brand_colors": {c["sub_brand"]: c["color"] for c in theme["sub_brand_colors"]},
             "wall_height_mm": theme["wall_height_mm"],
@@ -124,65 +147,95 @@ def to_v3(raw):
             "materials": {"wall": theme["wall_color"], "floor": theme["floor_color"]},
             "signage": {"front_text": theme["front_text"]},
         },
-        "layer_roles": {r["layer"]: r["role"] for r in raw["layer_roles"]},
-        "zones": {z["layer"]: {"label": z["label"], "floor": z["floor"]} for z in raw["zones"]},
-        "fixtures": {f["block"]: {k: f[k] for k in ("display_name", "sub_brand", "height_mm", "parts")}
-                     for f in raw["fixtures"]},
-        "entity_fixes": raw["entity_fixes"],
-        "assumptions": raw["assumptions"],
+        "layer_roles": {r["layer"]: r["role"] for r in glob["layer_roles"]},
+        "zones": {z["layer"]: {"label": z["label"], "floor": z["floor"]} for z in glob["zones"]},
+        "fixtures": fixtures,
+        "entity_fixes": glob["entity_fixes"],
+        "assumptions": list(glob["assumptions"]) + list(extra_assumptions),
     }
 
 
-# --------------------------------------------------------------------------- the call
+# --------------------------------------------------------------------------- calls
 
 def log_call(settings, record):
     path = settings["log_path"]
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps(record) + "\n")
+        f.write(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "model": settings["model"], **record}) + "\n")
 
 
-def call_once(client, settings, digest, brand_hint, guidelines):
-    """One streamed request. Returns (design dict in wire format, usage info)."""
-    started = time.time()
-    # Streaming: the reply can be long, and streaming avoids HTTP timeouts on big max_tokens.
-    with client.messages.stream(
-        model=settings["model"],
-        max_tokens=MAX_TOKENS,
-        system=system_prompt(),
-        messages=[{"role": "user", "content": user_message(digest, brand_hint, guidelines)}],
-        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": DESIGN_SCHEMA}},
-    ) as stream:
-        message = stream.get_final_message()
-    info = {"seconds": round(time.time() - started, 1), "stop_reason": message.stop_reason,
-            "input_tokens": message.usage.input_tokens, "output_tokens": message.usage.output_tokens}
-
-    if message.stop_reason == "refusal":
-        raise AIError("Claude declined the request")
-    if message.stop_reason == "max_tokens":
-        raise AIError("reply was cut off (max_tokens)")
-    text = "".join(b.text for b in message.content if b.type == "text")
-    try:
-        return json.loads(text), info
-    except json.JSONDecodeError as err:
-        raise AIError(f"reply was not valid JSON: {err}")
+def call_json(client, settings, user_text, schema, max_tokens, label, what):
+    """One streamed request returning parsed JSON; one retry on a bad reply. Returns (obj, usage dict)."""
+    last = None
+    for attempt in (1, 2):
+        started = time.time()
+        try:
+            # Streaming: replies can be long, and streaming avoids HTTP timeouts on big max_tokens.
+            # (Prompt caching was tried: no hits, because each call's reply schema differs, so it only added cost.)
+            with client.messages.stream(
+                model=settings["model"], max_tokens=max_tokens,
+                system=system_prompt(),
+                messages=[{"role": "user", "content": user_text}],
+                output_config={"effort": "medium", "format": {"type": "json_schema", "schema": schema}},
+            ) as stream:
+                message = stream.get_final_message()
+            u = message.usage
+            usage = {"input_tokens": u.input_tokens, "output_tokens": u.output_tokens,
+                     "cache_read_tokens": getattr(u, "cache_read_input_tokens", 0) or 0,
+                     "cache_write_tokens": getattr(u, "cache_creation_input_tokens", 0) or 0,
+                     "seconds": round(time.time() - started, 1)}
+            if message.stop_reason == "refusal":
+                raise AIError("Claude declined the request")
+            if message.stop_reason == "max_tokens":
+                raise AIError("reply was cut off (max_tokens)")
+            text = "".join(b.text for b in message.content if b.type == "text")
+            try:
+                obj = json.loads(text)
+            except json.JSONDecodeError as err:
+                raise AIError(f"reply was not valid JSON: {err}")
+            log_call(settings, {"label": label, "call": what, "attempt": attempt, "ok": True, **usage})
+            return obj, usage
+        except (AIError, anthropic.APIError) as err:
+            last = err
+            log_call(settings, {"label": label, "call": what, "attempt": attempt, "ok": False,
+                                "error": f"{type(err).__name__}: {str(err)[:200]}"})
+    raise AIError(f"{what} failed after 2 attempts: {last}")
 
 
 def design_store(digest, brand_hint=None, guidelines=None, settings=None, client=None, label=""):
-    """Ask Claude to design the store. Retries once; raises AIError if both attempts fail."""
+    """Ask Claude to design the store. Returns (design in v3 shape, info).
+    A fixture chunk that fails twice is skipped: its blocks end up in info["missing_blocks"] and
+    validate.py turns them into labelled boxes. If the GLOBAL call fails, raises AIError."""
     settings = settings or load_settings()
     client = client or make_client(settings)
-    last_error = None
-    for attempt in (1, 2):
+    started = time.time()
+
+    glob, usage = call_json(client, settings, global_message(digest, brand_hint, guidelines),
+                            GLOBAL_SCHEMA, GLOBAL_MAX_TOKENS, label, "global")
+    usages = [usage]
+
+    blocks = fixture_blocks(digest)
+    chunks = [blocks[i:i + CHUNK_SIZE] for i in range(0, len(blocks), CHUNK_SIZE)]
+
+    def run_chunk(chunk):
         try:
-            raw, info = call_once(client, settings, digest, brand_hint, guidelines)
-            design = to_v3(raw)               # KeyError here = reply broke the schema
-            log_call(settings, {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "label": label,
-                                "model": settings["model"], "attempt": attempt, "ok": True, **info})
-            return design, info
-        except (AIError, KeyError, TypeError, anthropic.APIError) as err:
-            last_error = err
-            log_call(settings, {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "label": label,
-                                "model": settings["model"], "attempt": attempt, "ok": False,
-                                "error": f"{type(err).__name__}: {err}"})
-    raise AIError(f"design failed after 2 attempts: {last_error}")
+            reply, u = call_json(client, settings, fixtures_message(digest, glob, chunk, brand_hint, guidelines),
+                                 chunk_schema(chunk), CHUNK_MAX_TOKENS, label, f"fixtures x{len(chunk)}")
+            return chunk, reply, u
+        except AIError:
+            return chunk, None, None
+
+    fixtures, assumptions, missing = {}, [], []
+    with ThreadPoolExecutor(PARALLEL_CALLS) as pool:
+        for chunk, reply, u in pool.map(run_chunk, chunks):
+            if reply is None:
+                missing += chunk
+                continue
+            fixtures.update(reply["fixtures"])
+            assumptions += reply["assumptions"]
+            usages.append(u)
+
+    design = to_v3(glob, fixtures, assumptions)
+    info = {"calls": len(usages), "seconds": round(time.time() - started, 1), "missing_blocks": missing,
+            **{k: sum(u[k] for u in usages) for k in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")}}
+    return design, info

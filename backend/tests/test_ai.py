@@ -1,6 +1,7 @@
 """Claude call tests with a fake client: no network, no cost."""
 import json
 import sys
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,9 +10,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from store3d import ai  # noqa: E402
-from store3d.prompts import system_prompt, user_message  # noqa: E402
+from store3d.prompts import fixture_blocks, fixtures_message, global_message, system_prompt  # noqa: E402
 
-GOOD = {
+GLOBAL = {
     "store_type": "jewellery",
     "brand": {"id": "x", "name": "X", "confidence": 0.5},
     "sub_brands": ["A"],
@@ -19,29 +20,41 @@ GOOD = {
               "glass_height_mm": 2700, "wall_color": "#ffffff", "floor_color": "#cccccc", "front_text": "X"},
     "layer_roles": [{"layer": "WALL", "role": "wall"}],
     "zones": [{"layer": "BOH", "label": "Back of house", "floor": "#dddddd"}],
-    "fixtures": [{"block": "B1", "display_name": "Box", "sub_brand": None, "height_mm": 900,
-                  "parts": [{"shape": "box", "material": "white", "u": [0, 1], "v": [0, 1], "z": [0, 900]}]}],
-    "entity_fixes": [{"id": "e1", "main_door": True}],
-    "assumptions": ["guess"],
+    "entity_fixes": [{"id": "e9", "main_door": True}],
+    "assumptions": ["global guess"],
 }
+FIXTURE = {"display_name": "Box", "sub_brand": None, "height_mm": 900,
+           "parts": [{"shape": "box", "material": "white", "u": [0, 1], "v": [0, 1], "z": [0, 900]}]}
+DIGEST = {"blocks": {f"B{i}": {"size": [1, 1]} for i in range(10)} | {"D": {"size": [1, 1]}},
+          "doors": [["e9", "door", "D"]], "entities": [], "layers": {}, "zones": {}}
 
 
-def fake_client(replies):
-    """Each call pops one reply: a dict (good JSON), a string (raw text) or an Exception."""
-    calls = []
+class FakeClaude:
+    """Answers GLOBAL and FIXTURES requests from the request text. `bad_blocks`: chunks containing them
+    always get a broken reply; `flaky`: the first reply for each request is broken."""
+
+    def __init__(self, bad_blocks=(), flaky=False, global_ok=True):
+        self.calls, self.bad_blocks, self.flaky, self.global_ok = [], set(bad_blocks), flaky, global_ok
+        self.seen, self.lock = set(), threading.Lock()
+        self.messages = SimpleNamespace(stream=self.stream)
 
     @contextmanager
-    def stream(**kwargs):
-        calls.append(kwargs)
-        item = replies.pop(0)
-        if isinstance(item, Exception):
-            raise item
-        text = item if isinstance(item, str) else json.dumps(item)
-        message = SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=text)],
-                                  usage=SimpleNamespace(input_tokens=10, output_tokens=20))
+    def stream(self, **kwargs):
+        text = kwargs["messages"][0]["content"]
+        with self.lock:
+            self.calls.append(kwargs)
+            first = text not in self.seen
+            self.seen.add(text)
+        if "TASK GLOBAL" in text:
+            reply = GLOBAL if self.global_ok else "broken"
+        else:
+            blocks = json.loads(text.split("TASK FIXTURES.")[1].split(": ", 1)[1].rsplit(". Reply", 1)[0])
+            broken = self.flaky and first or self.bad_blocks & set(blocks)
+            reply = "broken" if broken else {"fixtures": {b: FIXTURE for b in blocks}, "assumptions": [f"chunk {blocks[0]}"]}
+        out = reply if isinstance(reply, str) else json.dumps(reply)
+        message = SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=out)],
+                                  usage=SimpleNamespace(input_tokens=100, output_tokens=20))
         yield SimpleNamespace(get_final_message=lambda: message)
-
-    return SimpleNamespace(messages=SimpleNamespace(stream=stream)), calls
 
 
 @pytest.fixture
@@ -49,38 +62,48 @@ def settings(tmp_path):
     return {"api_key": "k", "model": "test-model", "log_path": tmp_path / "ai.jsonl"}
 
 
-def test_good_reply_is_converted_to_v3_shape(settings):
-    client, calls = fake_client([GOOD])
-    design, info = ai.design_store({"size": [1, 1]}, settings=settings, client=client)
+def test_two_stage_design_is_complete_and_in_v3_shape(settings):
+    fake = FakeClaude()
+    design, info = ai.design_store(DIGEST, settings=settings, client=fake)
+    assert set(design["fixtures"]) == {f"B{i}" for i in range(10)}          # door block D is not designed
+    assert info["calls"] == 3 and info["missing_blocks"] == [] and info["output_tokens"] == 60   # global + 6 + 4
     assert design["theme"]["sub_brand_colors"] == {"A": "#112233"}
-    assert design["theme"]["signage"] == {"front_text": "X"}
-    assert design["layer_roles"] == {"WALL": "wall"}
-    assert design["fixtures"]["B1"]["height_mm"] == 900
-    assert design["zones"]["BOH"]["label"] == "Back of house"
-    assert info["output_tokens"] == 20
-    # the schema and prompt were really sent
-    assert calls[0]["output_config"]["format"]["type"] == "json_schema"
-    assert "box" in calls[0]["system"]
+    assert design["layer_roles"] == {"WALL": "wall"} and design["zones"]["BOH"]["label"] == "Back of house"
+    assert design["assumptions"][0] == "global guess" and len(design["assumptions"]) == 3
 
 
-def test_bad_json_then_good_retries_once(settings):
-    client, calls = fake_client(["not json", GOOD])
-    design, _ = ai.design_store({}, settings=settings, client=client)
-    assert design["store_type"] == "jewellery" and len(calls) == 2
+def test_each_fixture_call_requires_every_block_in_its_schema(settings):
+    fake = FakeClaude()
+    ai.design_store(DIGEST, settings=settings, client=fake)
+    chunk_calls = [c for c in fake.calls if "TASK FIXTURES" in c["messages"][0]["content"]]
+    for c in chunk_calls:
+        fmt = c["output_config"]["format"]["schema"]["properties"]["fixtures"]
+        assert sorted(fmt["required"]) == sorted(fmt["properties"]) and 0 < len(fmt["required"]) <= ai.CHUNK_SIZE
 
 
-def test_two_failures_raise_aierror(settings):
-    client, calls = fake_client(["nope", {"store_type": "x"}])   # second one breaks the schema
+def test_bad_reply_is_retried_once(settings):
+    fake = FakeClaude(flaky=True)
+    design, info = ai.design_store(DIGEST, settings=settings, client=fake)
+    assert len(design["fixtures"]) == 10 and info["missing_blocks"] == []
+    assert len(fake.calls) == 5                                                # global once, each of 2 chunks twice
+
+
+def test_a_chunk_that_keeps_failing_is_reported_missing(settings):
+    fake = FakeClaude(bad_blocks={"B7"})                                        # B7 sits in the second chunk
+    design, info = ai.design_store(DIGEST, settings=settings, client=fake)
+    assert set(info["missing_blocks"]) == {"B6", "B7", "B8", "B9"}
+    assert set(design["fixtures"]) == {f"B{i}" for i in range(6)}
+
+
+def test_global_failure_raises(settings):
     with pytest.raises(ai.AIError):
-        ai.design_store({}, settings=settings, client=client)
-    assert len(calls) == 2
+        ai.design_store(DIGEST, settings=settings, client=FakeClaude(global_ok=False))
 
 
 def test_calls_are_logged(settings):
-    client, _ = fake_client(["nope", GOOD])
-    ai.design_store({}, settings=settings, client=client, label="t")
+    ai.design_store(DIGEST, settings=settings, client=FakeClaude(), label="t")
     rows = [json.loads(line) for line in settings["log_path"].read_text().splitlines()]
-    assert [r["ok"] for r in rows] == [False, True] and rows[1]["output_tokens"] == 20
+    assert len(rows) == 3 and all(r["ok"] and r["label"] == "t" for r in rows)
 
 
 def test_missing_key_is_a_clean_error():
@@ -88,6 +111,11 @@ def test_missing_key_is_a_clean_error():
         ai.make_client({"api_key": None, "model": None})
 
 
-def test_prompts_contain_spec_and_digest():
-    assert "PARTS SPEC" in system_prompt() and "wedge" in system_prompt()
-    assert '"size":[1,2]' in user_message({"size": [1, 2]}, brand_hint="hint", guidelines="g")
+def test_prompts():
+    s = system_prompt()
+    assert "PARTS SPEC" in s and "wedge" in s and "TASK GLOBAL" in s and "TASK FIXTURES" in s
+    assert fixture_blocks(DIGEST) == [f"B{i}" for i in range(10)]
+    g = global_message({"size": [1, 2]}, brand_hint="hint", guidelines="g")
+    assert '"size":[1,2]' in g and "BRAND HINT" in g and "BRAND GUIDELINES" in g and "TASK GLOBAL" in g
+    f = fixtures_message(DIGEST, GLOBAL, ["B1", "B2"])
+    assert "STORE SUMMARY" in f and '["B1", "B2"]' in f and "#112233" in f
