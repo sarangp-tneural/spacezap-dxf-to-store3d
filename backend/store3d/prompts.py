@@ -47,7 +47,7 @@ Rules
 - theme: colours as #rrggbb. wall_height_mm 2400-4000 typical; glass_height_mm up to wall height.
   front_text is the sign text for the shopfront.
 - zones: one entry per zone layer in digest.zones (e.g. a back-of-house area): a friendly label and a floor colour.
-- Every named block gets real `parts`. Never abbreviate or skip a block because it looks like another one
+- Every named block gets real `parts`: at least 3 for a normal fixture. Never abbreviate or skip a block because it looks like another one
   (write each out; you may reuse the same parts). Use the store summary so sub-brands and colours agree
   with the rest of the store.
 - Be concise: 3-8 parts per fixture. Use the simple shapes unless another clearly looks better.

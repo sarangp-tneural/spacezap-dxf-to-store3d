@@ -119,3 +119,7 @@ def test_prompts():
     assert '"size":[1,2]' in g and "BRAND HINT" in g and "BRAND GUIDELINES" in g and "TASK GLOBAL" in g
     f = fixtures_message(DIGEST, GLOBAL, ["B1", "B2"])
     assert "STORE SUMMARY" in f and '["B1", "B2"]' in f and "#112233" in f
+
+
+def test_parts_cannot_be_empty_in_the_schema():
+    assert ai.chunk_schema(["a"])["$defs"]["fixture"]["properties"]["parts"]["minItems"] == 1

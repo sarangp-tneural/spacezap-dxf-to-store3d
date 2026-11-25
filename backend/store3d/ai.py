@@ -79,7 +79,8 @@ FIXTURE_SCHEMA = {
     "type": "object", "additionalProperties": False,
     "required": ["display_name", "sub_brand", "height_mm", "parts"],
     "properties": {"display_name": {"type": "string"}, "sub_brand": {"type": ["string", "null"]},
-                   "height_mm": {"type": "number"}, "parts": {"type": "array", "items": PART_SCHEMA}}}
+                   "height_mm": {"type": "number"},
+                   "parts": {"type": "array", "minItems": 1, "items": PART_SCHEMA}}}   # minItems: Claude returned [] for ~5 blocks
 
 STRINGS = {"type": "array", "items": {"type": "string"}}
 
@@ -151,7 +152,7 @@ def to_v3(glob, fixtures, extra_assumptions=()):
         "zones": {z["layer"]: {"label": z["label"], "floor": z["floor"]} for z in glob["zones"]},
         "fixtures": fixtures,
         "entity_fixes": glob["entity_fixes"],
-        "assumptions": list(glob["assumptions"]) + list(extra_assumptions),
+        "assumptions": list(dict.fromkeys(list(glob["assumptions"]) + list(extra_assumptions))),   # no duplicates
     }
 
 
