@@ -229,7 +229,7 @@ One script, `tools/poc.py`, runs steps 1–5 on any DXF and writes `scene.json`.
 - [x] **1.4** `validate.py` (step 4): pydantic models for the design; invalid fixture → labelled box + warning.
 - [x] **1.5** `scene.py` (step 5): merge geometry + design → `scene.json` (2.3).
 - [x] **1.6** `viewer/parts.js` + a bare `tools/poc_view.html` that loads a `scene.json` and draws floor, walls, glass and every fixture from its `parts`.
-- [ ] **1.7** **Evaluation** on at least 3 different stores (more if time) → `docs/poc_results.md`:
+- [x] **1.7** **Evaluation** on at least 3 different stores (more if time) → `docs/poc_results.md`:
   - **Geometry:** wall/door/glass/fixture counts match the DXF; all items inside the outline.
   - **Validity:** % of fixtures with valid parts and sensible heights.
   - **Visual review:** I score each store 1–5 for realism and brand feel (old HTML used only as a visual benchmark).
@@ -317,4 +317,5 @@ Only when asked.
 | 2026-11-25 | 1.4 | validate.py + 25 tests; real vijay2 reply: 28 fixtures valid, 0 labelled boxes after 2 repairs (missing z, part above height_mm) |
 | 2026-11-25 | 1.5 | scene.py + pipeline.py + tools/poc.py; 313 tests pass on all 17 DXFs. Fixed a 1.1 bug: inner wall outline was kept as a solid slab (aditya, haldwani) |
 | 2026-11-25 | 1.6 | frontend/viewer/parts.js (8 shapes) + tools/poc_view.html; vijay2 and kbagh (no AI) render in headless Chrome |
+| 2026-11-25 | 1.7 | Evaluation on 3 stores x 3 runs (docs/poc_results.md). Found and fixed: Claude stopped after 1 fixture (-> two-stage call, every block required), and returned parts: [] (-> minItems 1). Final: 100% valid fixtures, 0 labelled boxes, ~$0.22 and ~20 s per store. Visual scores pending (user) |
 | 2026-11-25 | — | Roadmap replaced by v3 (Claude designs fixtures as parts; old 0.2 golden extraction dropped, inspect task renumbered 0.2) |

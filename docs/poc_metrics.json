@@ -1,0 +1,122 @@
+{
+ "vijay2_run-1": {
+  "geometry": {
+   "walls": 11,
+   "glass": 1,
+   "doors": 2,
+   "items": 59,
+   "digest_fixtures": 59,
+   "items_outside_outline": 0,
+   "main_doors": 1,
+   "size": [
+    11225,
+    16030
+   ]
+  },
+  "validity": {
+   "fixtures": 28,
+   "labelled_boxes": 0,
+   "valid_pct": 100.0,
+   "heights_in_range_pct": 100.0,
+   "repair_warnings": 4,
+   "parts_per_fixture": 4.5,
+   "shapes": {
+    "box": 96,
+    "shelves": 9,
+    "text_panel": 18,
+    "cylinder": 2
+   },
+   "assumptions": 20
+  },
+  "stability": {
+   "brand_same": 1.0,
+   "store_type_same": 1.0,
+   "sub_brands_jaccard": 1.0,
+   "layer_roles_same": 1.0,
+   "fixture_sub_brand_same": 0.881,
+   "fixture_height_within_15pct": 0.774,
+   "fixture_shape_set_jaccard": 0.863,
+   "main_door_same": 1.0
+  }
+ },
+ "kbagh_run-1": {
+  "geometry": {
+   "walls": 8,
+   "glass": 1,
+   "doors": 2,
+   "items": 49,
+   "digest_fixtures": 49,
+   "items_outside_outline": 0,
+   "main_doors": 1,
+   "size": [
+    6505,
+    17000
+   ]
+  },
+  "validity": {
+   "fixtures": 28,
+   "labelled_boxes": 0,
+   "valid_pct": 100.0,
+   "heights_in_range_pct": 100.0,
+   "repair_warnings": 6,
+   "parts_per_fixture": 4.5,
+   "shapes": {
+    "box": 93,
+    "shelves": 10,
+    "text_panel": 17,
+    "cylinder": 5
+   },
+   "assumptions": 20
+  },
+  "stability": {
+   "brand_same": 1.0,
+   "store_type_same": 1.0,
+   "sub_brands_jaccard": 1.0,
+   "layer_roles_same": 1.0,
+   "fixture_sub_brand_same": 0.976,
+   "fixture_height_within_15pct": 0.929,
+   "fixture_shape_set_jaccard": 0.964,
+   "main_door_same": 1.0
+  }
+ },
+ "haldwani_run-1": {
+  "geometry": {
+   "walls": 1,
+   "glass": 1,
+   "doors": 2,
+   "items": 59,
+   "digest_fixtures": 59,
+   "items_outside_outline": 0,
+   "main_doors": 1,
+   "size": [
+    6772,
+    19590
+   ]
+  },
+  "validity": {
+   "fixtures": 26,
+   "labelled_boxes": 0,
+   "valid_pct": 100.0,
+   "heights_in_range_pct": 100.0,
+   "repair_warnings": 5,
+   "parts_per_fixture": 4.5,
+   "shapes": {
+    "box": 87,
+    "shelves": 8,
+    "text_panel": 19,
+    "cylinder": 4
+   },
+   "assumptions": 20
+  },
+  "stability": {
+   "brand_same": 1.0,
+   "store_type_same": 1.0,
+   "sub_brands_jaccard": 1.0,
+   "layer_roles_same": 1.0,
+   "fixture_sub_brand_same": 0.974,
+   "fixture_height_within_15pct": 0.821,
+   "fixture_shape_set_jaccard": 0.872,
+   "main_door_same": 1.0
+  }
+ }
+}
