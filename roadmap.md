@@ -1,5 +1,5 @@
 # Store3D — DXF → Branded 3D Store Viewer
-### Roadmap for Claude Code (VS Code) — v2
+### Roadmap for Claude Code (VS Code) — v3
 
 > **How to use this file (instructions for Claude Code)**
 >
@@ -14,134 +14,134 @@
 
 ## 1. Goal and the core question
 
-**Goal:** upload any store layout DXF → get a saved `scene.json` → render it as a branded, interactive 3D store.
+**Goal:** upload any store layout DXF → Claude designs the store (brand, theme, fixtures) → save `scene.json` → render it as a branded, interactive 3D store.
 
 **Core question (Phase 1 must answer it first):**
-*Given any old plan, can the pipeline produce an artifact (`scene.json`) we can save and render in 3D?*
-Saving, brand handling and the frontend are easy once this works.
+*Given any DXF, can Claude — with no hard-coded brand or fixture knowledge — produce a `scene.json` we can save and render as a believable branded 3D store?*
 
-**Design rule — "Claude labels, code measures":**
-- All geometry (positions, sizes, rotations) comes from code (`ezdxf`). Coordinates never go through the LLM.
-- Claude only supplies *meaning*: what each block/layer is, which 3D recipe to use, sub-brand, height, display name, and (once per brand) colours and styles.
-- Claude never writes JavaScript at runtime. It picks a recipe from a fixed list and fills in its parameters.
+**Design rule — "Claude designs, code measures and draws":**
+- **Code** reads exact geometry from the DXF (positions, sizes, rotations) and draws whatever the JSON describes.
+- **Claude** decides everything else: store type, brand, sub-brands, theme colours, zone names, fixture names, heights, and the 3D design of every fixture.
+- Nothing is hard-coded per brand or per fixture type. It must work for any DXF.
+- Claude never outputs world coordinates or code. It outputs JSON; fixture shapes use local fractions of each fixture's footprint.
 
----
+The existing `Titan Store 3D_withOptions.html` is only a **visual benchmark** to compare against. No data is extracted from it.
 
-## 2. What we learned from the existing HTML
-
-`Titan Store 3D_withOptions.html` (three.js r128) was made by hand in a Claude chat. Breakdown of where its data came from — this is exactly what the pipeline must now produce automatically:
-
-| In the HTML | Example | Source then | Source in the pipeline |
-|---|---|---|---|
-| `M.walls / doors / glass / size` | 3 walls, 5 doors, 4 glass spans, 9710×13234 | DXF geometry | **Code** (step 1) |
-| `item.k`, `item.b`, `item.f`, `item.z` | `titan_frames_full`, bbox, `-x`, `RETAIL` | DXF block name, insert, rotation, layer | **Code** (step 1); facing fixes from **Claude call 1** |
-| `item.n` / `NM` friendly names | `cch` → "Consultation chair" | Hand-written by Claude | **Claude call 1** → `display_name` |
-| Sub-brand per fixture | name prefix IB / FT / ACE / else TITAN | Hard-coded rule | **Claude call 1** → `sub_brand` |
-| `switch(it.k)` → `wallUnit()`, `table()`, counter… | one JS recipe per kind | Hand-written by Claude | **Renderer recipe library** (written once) + **Claude call 1** picks `recipe` + params |
-| Heights | wall 3000, wall unit 2400, kids/smart 1800, table 750 | Guessed by Claude | **Claude call 1** (per fixture) + **brand kit** (defaults) |
-| `BR` sub-brand colours | TITAN `#1f3b73`, FT `#b3202a`, IB `#2a2a2a`, ACE `#0f6b63` | Chosen by Claude | **Brand kit** (Claude call 2, once per brand) |
-| `ZC` zone colours + labels | CLINIC → "Eye clinic", blue tiles | Chosen by Claude | **Brand kit** + zone labels from call 1 |
-| "TITAN" front sign, `WALL_H` | | Chosen by Claude | **Brand kit** |
-| `CX`, `CZ`, shadow bounds | hard-coded for vijay2 | Hand-tuned | **Renderer**, computed from `scene.size` |
-| `OPT` rules + options | 12 rules, 5 layouts | Scripts in that chat | **Phase 6** (optional) |
+**Test data:** the 17 DXFs in `test_cases/` (7 stores, several runs each). They are git-ignored.
 
 ---
 
-## 3. Pipeline (flowchart + inputs/outputs)
+## 2. Pipeline
 
 ```mermaid
 flowchart TD
-    A[/"DXF upload + optional brand hint"/] --> B["1. Parse DXF (code: ezdxf)"]
+    A[/"DXF upload + optional brand hint / brand guidelines"/] --> B["1. Parse DXF (code: ezdxf)"]
     B --> C["2. Build digest (code)"]
-    C --> D{"3. Name cache lookup (code)"}
-    D -- "all names known" --> G
-    D -- "unknown names" --> E["4. CLAUDE CALL 1: interpret plan (per file)"]
-    E --> F["5. Validate (code)"]
-    F --> G["6. Brand kit (file, or CLAUDE CALL 2 once per brand)"]
-    G --> H["7. Build scene.json (code)"]
-    H --> I["8. Render 3D (JS recipe library)"]
-    H --> S[("saved: scene.json")]
-    F --> K[("saved: name_cache.json")]
-    G --> BK[("saved: brand_kits/<brand>.json")]
-    H -.-> J["9. Optional: rules + layout options"]
+    C --> D["3. CLAUDE: Design store"]
+    D --> E["4. Validate (code)"]
+    E --> F["5. Build scene.json (code)"]
+    F --> G["6. Render 3D (JS parts renderer)"]
+    F --> S[("saved: scene.json")]
+    G -.-> H["7. Optional: visual self-check (screenshots → CLAUDE → fixes)"]
+    H -.-> F
+    F -.-> J["8. Optional: rules + layout options"]
 ```
 
 | # | Step | Who | Input | Output |
 |---|---|---|---|---|
 | 1 | Parse DXF | code | `.dxf` file | Raw entities, each with an `id`: layer, type, points; for INSERTs: block name, insert point, rotation, scale, rotated footprint bbox |
-| 2 | Build digest | code | raw entities | Compact JSON (~4–6k tokens): layers + counts, unique blocks with `w×d` + count, entities `{id, layer, block, bbox, rot, near_wall}`, outline, front side, zone layers. Origin shifted to (0,0), mm |
-| 3 | Name cache lookup | code | block + layer names | Known names → saved specs; list of unknown names |
-| 4 | **Claude call 1** | Claude API | system prompt with fixed vocabularies + digest + unknown names | Labels JSON (no coordinates) — see 3.1 |
-| 5 | Validate | code | Claude JSON | Clean labels (recipe in allowed list, height 300–3500 mm, ids exist; failures → `generic_box`). New answers saved to name cache |
-| 6 | Brand kit | file / **Claude call 2** | brand name, sub-brands found, store type, optional guidelines | `brand_kits/<brand>.json` — see 3.2 |
-| 7 | Build scene | code | geometry (1) + labels (5) + brand kit (6) | **`scene.json`** — the saved artifact — see 3.3 |
-| 8 | Render | JS | `scene.json` | 3D view (orbit, plan, walk-through, click-to-inspect) |
-| 9 | Rules + options (optional) | code + **Claude call 3** | `scene.json` + rule set | Rule report; option layouts |
+| 2 | Build digest | code | raw entities | Compact JSON (~2–6k tokens): layers + counts, unique blocks with `w×d` + count + layers they appear on, entities `{id, layer, block, bbox, rot, near_wall}`, outline, front/glass side, any text. Origin (0,0), mm |
+| 3 | **Design store** | Claude API | system prompt (parts vocabulary + rules) + digest + optional brand hint / guidelines | Design JSON — see 2.1 |
+| 4 | Validate | code | design JSON | Clean design: known shapes/materials only, fractions in 0–1, heights 0–3500 mm, ids/blocks exist. Bad fixture → simple labelled box + warning |
+| 5 | Build scene | code | geometry (1) + design (4) | **`scene.json`** — the saved artifact — see 2.3 |
+| 6 | Render | JS | `scene.json` | 3D view (orbit, plan, walk-through, click-to-inspect) |
+| 7 | Self-check (optional) | code + Claude | 3–4 screenshots + current design | List of problems + JSON fixes; max 2 rounds |
+| 8 | Rules + options (optional) | code + Claude | `scene.json` + rule set | Rule report; option layouts |
 
-### 3.1 Claude call 1 — interpret plan
+### 2.1 Claude call — "Design store"
 
-**Send** (system prompt):
-- Task: label each layer and block of a retail store plan. Return JSON only. Never output coordinates.
-- Allowed `role`: `wall, partition, column, glass, door, outline, zone, fixture, ignore`
-- Allowed `recipe`: `wall_unit, floor_bed, table_with_chairs, counter, mirror, chair, basin, wc, urinal, cabinet, equipment, monitor, generic_box`
-- Height range: 300–3500 mm.
+**System prompt contains:**
+- Role: retail store designer turning a 2D CAD plan into a 3D design.
+- Output JSON only, matching the schema below (enforced with tool use / structured output).
+- Never output world coordinates or code.
+- The **parts vocabulary** (2.2) and allowed materials.
+- Infer brand and sub-brands from block names, layer names and text. If unsure, say so in `assumptions`.
+- If brand guidelines are provided, follow them over general knowledge.
 
-**Send** (user message): the digest + the list of unknown names + brand hint if given.
+**User message:** the digest + optional brand hint + optional guidelines text.
 
-**Receive** (enforced with tool use / structured output):
+**Claude returns:**
 ```json
 {
   "store_type": "eyewear",
-  "layer_roles": {"PARTITION": "partition", "WALL_HATCH": "ignore", "TNAI REF": "ignore"},
-  "blocks": {
-    "titan_frames_full": {"recipe": "wall_unit", "sub_brand": "TITAN", "height_mm": 2400,
-                          "display_name": "Titan frames, full wall unit", "header_text": "TITAN", "confidence": 0.95},
-    "cch":   {"recipe": "chair", "sub_brand": null, "height_mm": 900,
-              "display_name": "Consultation chair", "confidence": 0.7},
-    "edger": {"recipe": "equipment", "sub_brand": null, "height_mm": 1100,
-              "display_name": "Semi edger machine", "confidence": 0.8}
+  "brand": {"id": "titan", "name": "Titan Eye+", "confidence": 0.85},
+  "sub_brands": ["TITAN", "FT", "IB", "ACE"],
+  "theme": {
+    "sub_brand_colors": {"TITAN": "#1f3b73", "FT": "#b3202a", "IB": "#2a2a2a", "ACE": "#0f6b63"},
+    "wall_height_mm": 3000,
+    "glass_height_mm": 2700,
+    "materials": {"wall": "#f4f2ed", "floor": "#dcc6a4"},
+    "signage": {"front_text": "TITAN"}
   },
-  "zones": {"CLINIC": {"label": "Eye clinic", "type": "service"}},
+  "layer_roles": {"WALL": "wall", "PARTITION": "partition", "GLASS": "glass", "WALL_HATCH": "ignore"},
+  "zones": {"CLINIC": {"label": "Eye clinic", "floor": "#d3e2e7"}},
+  "fixtures": {
+    "titan_frames_full": {
+      "display_name": "Titan frames wall unit",
+      "sub_brand": "TITAN",
+      "height_mm": 2400,
+      "parts": [
+        {"shape": "box", "u": [0, 1], "v": [0, 0.08], "z": [0, 2400], "material": "brand"},
+        {"shape": "box", "u": [0, 1], "v": [0, 1], "z": [0, 110], "material": "dark"},
+        {"shape": "shelves", "u": [0.02, 0.98], "v": [0.1, 1], "z": [900, 2000], "step_mm": 300, "material": "glass"},
+        {"shape": "text_panel", "u": [0.05, 0.95], "v": [1, 1], "z": [2100, 2380], "text": "TITAN", "material": "brand"}
+      ]
+    }
+  },
   "entity_fixes": [{"id": "e40", "facing": "+x"}, {"id": "e88", "main_door": true}],
-  "assumptions": ["edger height guessed from footprint"]
+  "assumptions": ["Block '92.52' read as a counter from its size and layer"]
 }
 ```
 
-### 3.2 Brand kit — `brand_kits/titan.json`
-Made by Claude call 2 the first time a brand is seen (input: brand name, sub-brands found in the DXF, store type, optional guidelines), then edited by hand when real brand data arrives. Nothing is seeded from the old hand-made HTML.
-```json
-{
-  "brand": "titan",
-  "display_name": "Titan Eye+",
-  "sub_brand_colors": {"TITAN": "#1f3b73", "FT": "#b3202a", "IB": "#2a2a2a", "ACE": "#0f6b63", "KIDS": "#e08a1e", "SMART": "#34475c"},
-  "zone_styles": {"RETAIL": {"floor": "#dcc6a4", "label": "Retail floor"}, "CLINIC": {"floor": "#d3e2e7", "label": "Eye clinic"}},
-  "materials": {"wall": "#f4f2ed", "white": "#f6f5f1", "dark": "#2a2b2d", "counter": "#1f3b73"},
-  "heights_mm": {"wall": 3000, "glass": 2700, "wall_unit": 2400, "low_unit": 1800, "table": 750, "counter": 1060},
-  "signage": {"front_text": "TITAN"}
-}
-```
+### 2.2 Parts vocabulary (shared by prompt and renderer → `docs/parts_spec.md`)
 
-### 3.3 The artifact — `scene.json` (schema_version 1)
-Same idea as the old HTML's `M` (walls / glass / doors / zones / items), plus labels and theme. Field names below are the contract; the old HTML is not a source.
+Local frame of a fixture: `u` runs along its length (0→1), `v` from its back (against wall) to its front (0→1), `z` is height in mm from the floor.
+
+| Shape | Fields | Meaning |
+|---|---|---|
+| `box` | `u`, `v`, `z`, `material` | Solid block |
+| `cylinder` | `u` (centre), `v` (centre), `r_mm`, `z`, `material` | Round post, seat, basin |
+| `shelves` | `u`, `v`, `z`, `step_mm`, `material` | Repeated thin shelves |
+| `text_panel` | `u`, `v`, `z`, `text`, `material` | Flat sign facing the front |
+
+Materials: `brand` (the fixture's sub-brand colour), `white`, `dark`, `wood`, `steel`, `glass`, `mirror`, `light`, or a hex colour `#rrggbb`.
+
+### 2.3 The artifact — `scene.json` (schema_version 1)
 ```jsonc
 {
   "schema_version": 1,
-  "source": {"file": "vijay2_run-1.dxf", "units": "mm"},
-  "brand": "titan",
+  "source": {"file": "aditya_central_ikon_run-1.dxf", "units": "mm"},
   "store_type": "eyewear",
+  "brand": {"id": "titan", "name": "Titan Eye+", "confidence": 0.85},
   "size": [9710, 13234],
-  "walls":  [{"o": [[x, y], ...], "h": []}],
+  "walls":  [{"o": [[0, 0], [9710, 0], ...], "h": []}],
   "glass":  [[440, 3345], [3645, 4384]],
   "doors":  [{"hx": 5284, "y": -144, "w": 900, "dir": -1, "main": true}],
-  "zones":  {"RETAIL": [535, 0, 9175, 10796]},
-  "items":  [{"id": "e40", "k": "titan_frames_full", "b": [8775, 4126, 9175, 6349], "f": "-x", "z": "RETAIL",
-              "recipe": "wall_unit", "sub_brand": "TITAN", "height_mm": 2400,
-              "display_name": "Titan frames, full wall unit", "header_text": "TITAN"}],
-  "theme":  { /* copy of brand_kits/titan.json */ },
+  "zones":  {"CLINIC": {"b": [3659, 10896, 6507, 13234], "label": "Eye clinic", "floor": "#d3e2e7"}},
+  "items":  [{"id": "e40", "block": "titan_frames_full", "b": [8775, 4126, 9175, 6349], "f": "-x", "z": "RETAIL"}],
+  "fixture_designs": { /* copied from Claude's "fixtures", keyed by block name */ },
+  "theme":  { /* from Claude's "theme" */ },
   "assumptions": [],
-  "warnings": ["2 blocks rendered as generic_box"]
+  "warnings": []
 }
 ```
+
+---
+
+## 3. Limits to keep in mind
+- Brand colours come from Claude's general knowledge unless guidelines are uploaded.
+- Cryptic block names (`92.52`, `rr`) are guessed from size + layer; listed in `assumptions`.
+- Claude's output varies between runs → designs are cached per block name and per brand (Phase 2).
 
 ---
 
@@ -150,6 +150,7 @@ Same idea as the old HTML's `M` (walls / glass / doors / zones / items), plus la
 | Part | Tech |
 |---|---|
 | Backend | Python 3.11+, FastAPI, uvicorn, `ezdxf`, `shapely`, `pydantic`, `python-dotenv`, `anthropic` |
+| Screenshots (self-check) | `playwright` (Python) |
 | Frontend | Plain HTML + ES-module JavaScript, three.js (pinned version) |
 | Tests | `pytest` |
 
@@ -158,6 +159,7 @@ Same idea as the old HTML's `M` (walls / glass / doors / zones / items), plus la
 ANTHROPIC_API_KEY=
 CLAUDE_MODEL=            # a current Claude model ID from docs.claude.com
 STORE3D_MAX_UPLOAD_MB=20
+STORE3D_SELF_CHECK=false
 ```
 
 ---
@@ -171,20 +173,20 @@ store3d/
 │   │   ├── __init__.py          # exports dxf_to_scene, router
 │   │   ├── parse.py             # step 1: DXF → raw entities with ids
 │   │   ├── digest.py            # step 2: raw entities → compact digest
-│   │   ├── cache.py             # step 3: name cache read/write
-│   │   ├── ai.py                # steps 4 + 6: ALL Claude calls live here
-│   │   ├── prompts.py           # system prompts + allowed vocabularies
-│   │   ├── validate.py          # step 5: pydantic models + sanity checks
-│   │   ├── brand.py             # step 6: load/create brand kits
-│   │   ├── scene.py             # step 7: merge → scene.json (+ pydantic model)
-│   │   ├── pipeline.py          # dxf_to_scene(): runs steps 1–7
+│   │   ├── ai.py                # ALL Claude calls live here
+│   │   ├── prompts.py           # system prompts + parts vocabulary text
+│   │   ├── validate.py          # step 4: pydantic models + sanity checks
+│   │   ├── scene.py             # step 5: merge → scene.json
+│   │   ├── selfcheck.py         # step 7: screenshots → Claude → fixes
+│   │   ├── cache.py             # Phase 2: design cache
+│   │   ├── pipeline.py          # dxf_to_scene(): runs steps 1–5 (+7)
 │   │   └── api.py               # FastAPI router
 │   ├── data/
-│   │   ├── name_cache.json
-│   │   └── brand_kits/          # default.json, titan.json
+│   │   ├── fixture_designs.json # cache: block name → design
+│   │   └── brand_themes/        # cache: brand → theme
 │   ├── main.py
 │   ├── tests/
-│   ├── samples/                 # small sample DXFs + example scene.json outputs
+│   ├── samples/                 # a few sample DXFs
 │   └── requirements.txt / pyproject.toml
 ├── frontend/
 │   ├── index.html               # upload page
@@ -192,9 +194,10 @@ store3d/
 │   ├── viewer/
 │   │   ├── StoreViewer.js       # load(scene), dispose()
 │   │   ├── build.js             # floor, walls, glass, doors, zones
-│   │   └── recipes.js           # recipe library: wall_unit, table_with_chairs, counter, …
+│   │   └── parts.js             # generic parts renderer: box, cylinder, shelves, text_panel
 │   └── style.css
-├── tools/                       # inspect_dxf.py, poc.py
+├── tools/                       # inspect_dxf.py, poc.py, screenshot.py
+├── docs/                        # parts_spec.md, dxf_survey.md, poc_results.md
 ├── logs/ai_calls.jsonl
 ├── .env.example
 └── README.md
@@ -204,61 +207,61 @@ store3d/
 
 ## 6. Roadmap
 
-### Phase 0 — Setup and references
+### Phase 0 — Setup
 - [x] **0.1** Folder structure, `requirements.txt`, venv instructions, `.env.example`, `.gitignore`.
-- [~] **0.2** ~~Extract golden data from the HTML~~ — **dropped.** Everything must come from the DXF + Claude. No answer key is taken from the old hand-made HTML.
-- [x] **0.3** `tools/inspect_dxf.py`: print layers, entity counts per layer, block names with sizes, text strings, `$INSUNITS`. Run on all 17 DXFs in `test_cases/` → `docs/dxf_survey.md` (list of every distinct layer and block name).
+- [x] **0.2** `tools/inspect_dxf.py`: print layers, entity counts per layer, block names with sizes, text strings, `$INSUNITS`. Run on all 17 DXFs in `test_cases/` → `docs/dxf_survey.md`.
+- [ ] **0.3** Write `docs/parts_spec.md` (Section 2.2) — the single spec shared by the prompt and the renderer.
 
-**Verify:** survey covers all 7 stores (17 DXFs in `test_cases/`).
+**Verify:** survey covers all 7 stores (17 DXFs); parts spec reviewed by me.
 
 ---
 
 ### Phase 1 — Proof of concept: answer the core question ⭐
-Goal: one script, `tools/poc.py`, that runs steps 1–7 on any DXF and writes `scene.json`. Minimal, no web server.
+One script, `tools/poc.py`, runs steps 1–5 on any DXF and writes `scene.json`. No web server yet.
 
-- [x] **1.1** `parse.py` (step 1): read DXF (path or bytes), check units (mm only; otherwise convert or reject), give every entity an `id`, compute rotated footprint bbox for INSERTs, explode nested blocks. Walls from closed LWPOLYLINEs; loose LINEs joined with `shapely.ops.polygonize`. Outline → `size`; shift origin to (0,0).
-- [ ] **1.2** `digest.py` (step 2): build the compact digest (Section 3, row 2). Print its token estimate.
-- [ ] **1.3** `prompts.py` + `ai.py` (step 4): Claude call 1 exactly as in 3.1, using tool use / structured output. Timeout + 1 retry. Log tokens/time to `logs/ai_calls.jsonl`.
-- [ ] **1.4** `validate.py` (step 5): pydantic models; unknown recipe or bad height → `generic_box` + warning.
-- [ ] **1.5** `brand.py` (step 6): load `brand_kits/<brand>.json`; if missing, Claude call 2 creates it from brand name + sub-brands found + store type. No seeding from the HTML.
-- [ ] **1.6** `scene.py` (step 7): merge → `scene.json` (3.3).
-- [ ] **1.7** Minimal render check: a bare `tools/poc_view.html` that draws every item as a coloured box of its `height_mm` with its `display_name` — just to see the result.
-- [ ] **1.8** **Evaluation** on all 17 DXFs in `test_cases/` → `docs/poc_results.md`:
-  - **Geometry (code checks, no answer key):** every item inside the outline; no overlapping items; walls form closed shapes; entity counts match the DXF; size looks sane.
-  - **Label accuracy:** I list Claude's `display_name / recipe / sub_brand / height` for a few files; you mark each right/wrong → accuracy number for the paper.
-  - **Coverage:** % of items not `generic_box`, per store.
-  - **Stability:** same file 3 runs → same labels?
+- [x] **1.1** `parse.py` (step 1): read DXF (path or bytes), check units (mm only; else convert or reject), give every entity an `id`, rotated footprint bbox for INSERTs, explode nested blocks. Walls from closed LWPOLYLINEs; loose LINEs joined with `shapely.ops.polygonize`. Outline → `size`; origin to (0,0).
+- [x] **1.2** `digest.py` (step 2): compact digest (Section 2, row 2). Print token estimate.
+- [ ] **1.3** `prompts.py` + `ai.py` (step 3): "Design store" call exactly as in 2.1, structured output. Timeout + 1 retry. Log tokens/time to `logs/ai_calls.jsonl`.
+- [ ] **1.4** `validate.py` (step 4): pydantic models for the design; invalid fixture → labelled box + warning.
+- [ ] **1.5** `scene.py` (step 5): merge geometry + design → `scene.json` (2.3).
+- [ ] **1.6** `viewer/parts.js` + a bare `tools/poc_view.html` that loads a `scene.json` and draws floor, walls, glass and every fixture from its `parts`.
+- [ ] **1.7** **Evaluation** on at least 3 different stores (more if time) → `docs/poc_results.md`:
+  - **Geometry:** wall/door/glass/fixture counts match the DXF; all items inside the outline.
+  - **Validity:** % of fixtures with valid parts and sensible heights.
+  - **Visual review:** I score each store 1–5 for realism and brand feel (old HTML used only as a visual benchmark).
+  - **Stability:** same file, 3 runs — how different are the designs?
   - **Cost:** tokens in/out and seconds per file.
 
-**Verify / decision point:** I review `poc_results.md`. If good → continue. If not → we adjust prompt / digest before building anything else.
+**Verify / decision point:** I review `poc_results.md`. If good → continue. If not → adjust prompt / digest / parts vocabulary before building anything else.
 
 ---
 
-### Phase 2 — Name cache
-- [ ] **2.1** `cache.py` (step 3): after validation, save every block/layer answer to `data/name_cache.json` (key = name, value = spec + source + date).
-- [ ] **2.2** Pipeline only sends **unknown** names to Claude. If nothing is unknown, call 1 is skipped.
-- [ ] **2.3** Allow manual overrides in the cache (a `"locked": true` flag that Claude can't overwrite).
+### Phase 2 — Design cache (consistency + cost)
+- [ ] **2.1** `cache.py`: save each fixture design to `data/fixture_designs.json` (key = block name) and each brand theme to `data/brand_themes/<brand>.json`.
+- [ ] **2.2** On upload, send Claude only the block names without a cached design; reuse the cached theme for a known brand.
+- [ ] **2.3** `"locked": true` flag for designs I've approved — Claude can't overwrite them.
+- [ ] **2.4** "Regenerate" option that ignores the cache.
 
-**Verify:** second run of the same DXF makes **zero** Claude calls; a new store only sends its new names. With no API key, the pipeline still runs using cache + `generic_box`.
+**Verify:** same DXF twice → second run makes no Claude call and looks identical; a new store only sends its new block names.
 
 ---
 
-### Phase 3 — Renderer with recipe library
-- [ ] **3.1** Write `viewer/StoreViewer.js` + `build.js` (three.js, pinned version) with `viewer.load(scene)`. Written fresh from `scene.json`, not ported from the old HTML.
-- [ ] **3.2** `recipes.js`: one generic recipe per entry in the recipe list (`wall_unit`, `table_with_chairs`, `chair`, `basin`, `counter`, …) reading only from the item (`height_mm`, `header_text`, `sub_brand` colour from `scene.theme`) — no brand names or block names hard-coded.
-- [ ] **3.3** `generic_box` recipe: labelled box sized to footprint and `height_mm`.
-- [ ] **3.4** Remove vijay2 magic numbers (`CX`, `CZ`, shadow bounds, `WALL_H`, `13300` in mini-plan) → compute from `scene.size` / `scene.theme`.
-- [ ] **3.5** Keep the existing look and controls: views, walk-through, click-to-inspect (shows `display_name`, zone, size).
+### Phase 3 — Full renderer
+- [ ] **3.1** `StoreViewer.js` + `build.js`: scene setup (lights, camera, shadows, views, walk-through). The three.js scene setup may be adapted from the old HTML; its fixture code is **not** reused.
+- [ ] **3.2** `parts.js` finished: all shapes and materials from `parts_spec.md`; `brand` material resolves to the fixture's sub-brand colour from `scene.theme`. No brand or fixture names in the code.
+- [ ] **3.3** All sizes (camera centre, shadow bounds, wall height) computed from `scene.size` and `scene.theme`.
+- [ ] **3.4** Click-to-inspect shows `display_name`, sub-brand, zone, size.
+- [ ] **3.5** `selfcheck.py` + `tools/screenshot.py` (step 7): Playwright renders 3–4 views → sent to Claude with the design → Claude returns problems + JSON fixes → apply → max 2 rounds. Controlled by `STORE3D_SELF_CHECK`.
 
-**Verify:** `scene.json` from Phase 1 renders for several stores with no code change; visual check of all 17 DXFs.
+**Verify:** 3 different stores render with no code changes; self-check run shows before/after screenshots.
 
 ---
 
 ### Phase 4 — API + upload page
-- [ ] **4.1** `api.py`: `POST /api/scene` (multipart `.dxf`, optional `brand`), `GET /api/health`, `GET /api/brands`. Clear errors: not a DXF / unsupported units / no walls found / AI unavailable (still returns scene with warnings).
+- [ ] **4.1** `api.py`: `POST /api/scene` (multipart `.dxf`, optional `brand_hint`, optional `guidelines` file, `self_check` flag), `GET /api/health`. Clear errors: not a DXF / unsupported units / no walls / AI unavailable.
 - [ ] **4.2** `main.py` serves API + `frontend/`.
-- [ ] **4.3** `index.html` + `app.js`: drag-and-drop, progress, errors, 3D view, brand dropdown (re-theme without re-upload), "Download scene.json", "Load saved scene.json", "Load sample".
-- [ ] **4.4** Show `assumptions` and `warnings` in a small side panel.
+- [ ] **4.3** `index.html` + `app.js`: DXF drag-and-drop, optional brand guidelines upload, progress, errors, 3D view, "Regenerate", self-check toggle, "Download scene.json", "Load saved scene.json".
+- [ ] **4.4** Side panel: brand + confidence, `assumptions`, `warnings`.
 
 **Verify:** `uvicorn main:app --reload`, upload 3 different stores; upload a `.txt` → clean error.
 
@@ -266,10 +269,10 @@ Goal: one script, `tools/poc.py`, that runs steps 1–7 on any DXF and writes `s
 
 ### Phase 5 — Packaging for reuse
 - [ ] **5.1** `pyproject.toml`: `pip install ./backend` → `from store3d import dxf_to_scene, router`.
-- [ ] **5.2** All settings via a config object (API key, model, cache path, brand kit folder) — no globals.
+- [ ] **5.2** All settings via a config object (API key, model, cache paths, self-check) — no globals.
 - [ ] **5.3** `examples/viewer_only.html` (~15 lines) loads a saved `scene.json`.
 - [ ] **5.4** `examples/use_as_library.py` and `examples/mount_in_fastapi.py`.
-- [ ] **5.5** `README.md`: setup, run, the pipeline diagram, the three ways to plug in, how to add a brand kit, how to add a recipe.
+- [ ] **5.5** `README.md`: setup, run, pipeline diagram, three ways to plug in, how to lock/edit a fixture design, how to add brand guidelines, how to get the git-ignored test DXFs.
 
 **Verify:** fresh venv + empty folder, follow only the README, it works.
 
@@ -277,12 +280,10 @@ Goal: one script, `tools/poc.py`, that runs steps 1–7 on any DXF and writes `s
 
 ### Phase 6 (optional) — Retail rules + layout options
 Only when asked.
-- [ ] **6.1** `rules.py`: retail rules as plain `shapely` functions (entrance clear 1.8 m, main aisle 1.2 m, 0.9 m between fixtures, 1 m in front of wall units/doors, 1.5 m in front of till, till visible from entrance, floor fixtures ≤ 1.4 m, sub-brand blocks together, …). Defined from retail practice, not from the old HTML.
+- [ ] **6.1** `rules.py`: retail rules as plain `shapely` functions (entrance clear zone, main aisle width, gaps between fixtures, clearance in front of wall units/doors/till, till visible from entrance, floor fixture height limit, sub-brand grouping). Rule values in a JSON file, not code.
 - [ ] **6.2** Rule panel for the uploaded layout.
 - [ ] **6.3** Multiple runs uploaded together → shown as options.
-- [ ] **6.4** (Stretch) Claude call 3: proposes new positions as JSON → `rules.py` checks → failures sent back → max 3 rounds. Code has the final say.
-
-**Verify:** rule report runs on all 17 DXFs and each result is explainable.
+- [ ] **6.4** (Stretch) Claude proposes new fixture positions as JSON → `rules.py` checks → failures sent back → max 3 rounds. Code has the final say.
 
 ---
 
@@ -290,8 +291,10 @@ Only when asked.
 
 - Simple, readable code first. Comments explain *why*.
 - All Claude API code in `ai.py`; all prompts in `prompts.py`.
-- Never send the raw DXF to Claude — only the digest. Never accept coordinates from Claude (Phases 1–5).
-- Every Claude reply is validated before use; failure falls back to `generic_box`, never crashes.
+- Never send the raw DXF to Claude — only the digest.
+- Claude never outputs world coordinates or code. Fixture `parts` use local fractions of the footprint only.
+- No brand, sub-brand or fixture name may appear in the code. Everything comes from Claude's JSON.
+- Every Claude reply is validated before use; failure falls back to a labelled box, never crashes.
 - Every phase ends with passing tests and a runnable demo.
 - Don't commit `.env`, large DXFs or `node_modules`.
 
@@ -302,7 +305,7 @@ Only when asked.
 | Date | Task | Note |
 |---|---|---|
 | 2026-11-25 | 0.1 | Folders, requirements, .env.example, .gitignore, venv; DXFs copied to test_cases/ (17 files) |
-| 2026-11-25 | 0.2 | Dropped: no data taken from the old HTML |
-| 2026-11-25 | 0.3 | tools/inspect_dxf.py + docs/dxf_survey.md (17 files, all mm) |
+| 2026-11-25 | 0.2 | tools/inspect_dxf.py + docs/dxf_survey.md (17 files, all mm) |
 | 2026-11-25 | 1.1 | parse.py + tests/test_parse.py: 88 tests pass on all 17 DXFs |
-| | | |
+| 2026-11-25 | 1.2 | digest.py + tests: ~1.4-1.9k tokens per file, 191 tests pass |
+| 2026-11-25 | — | Roadmap replaced by v3 (Claude designs fixtures as parts; old 0.2 golden extraction dropped, inspect task renumbered 0.2) |
