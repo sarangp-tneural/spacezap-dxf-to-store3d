@@ -50,6 +50,10 @@ Which way the fixture faces is the item's facing `f` (`"+x"`, `"-x"`, `"+y"`, `"
 Code sets `f` by default (the opposite side from the wall it stands against); **Claude corrects it**
 per placement with `entity_fixes` (`{"id": "e40", "facing": "+x"}`) when the default is wrong.
 
+The direction of `u` follows the facing, seen from above (plan view): `u` runs clockwise-perpendicular to `f`.
+Facing `+y` gives `u` toward `+x`; `-y` gives `-x`; `+x` gives `-y`; `-x` gives `+y`. A text panel's text is drawn
+so it reads normally for a customer standing in front of it.
+
 Claude designs each block for the way it is usually placed. The renderer stretches the fractions
 over each placed footprint, so a 0.5 fraction is always the middle.
 
