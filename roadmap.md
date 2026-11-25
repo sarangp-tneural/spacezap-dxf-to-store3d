@@ -113,6 +113,10 @@ Local frame of a fixture: `u` runs along its length (0→1), `v` from its back (
 | `cylinder` | `u` (centre), `v` (centre), `r_mm`, `z`, `material` | Round post, seat, basin |
 | `shelves` | `u`, `v`, `z`, `step_mm`, `material` | Repeated thin shelves |
 | `text_panel` | `u`, `v`, `z`, `text`, `material` | Flat sign facing the front |
+| `wedge` | `u`, `v`, `z`, `low_side`, `low_mm`, `material` | Block with a sloping top |
+| `sphere` | `u` (centre), `v` (centre), `z` (centre), `r_mm`, `material` | Ball, globe, round light |
+| `ring` | `u` (centre), `v` (centre), `r_mm`, `thickness_mm`, `z`, `material` | Hollow cylinder: basin, planter, frame |
+| `prism` | `points` (`[u, v]` list), `z`, `material` | Any flat outline extruded upwards |
 
 Materials: `brand` (the fixture's sub-brand colour), `white`, `dark`, `wood`, `steel`, `glass`, `mirror`, `light`, or a hex colour `#rrggbb`.
 
@@ -194,7 +198,7 @@ store3d/
 │   ├── viewer/
 │   │   ├── StoreViewer.js       # load(scene), dispose()
 │   │   ├── build.js             # floor, walls, glass, doors, zones
-│   │   └── parts.js             # generic parts renderer: box, cylinder, shelves, text_panel
+│   │   └── parts.js             # generic parts renderer: box, cylinder, shelves, text_panel, wedge, sphere, ring, prism
 │   └── style.css
 ├── tools/                       # inspect_dxf.py, poc.py, screenshot.py
 ├── docs/                        # parts_spec.md, dxf_survey.md, poc_results.md
@@ -210,7 +214,7 @@ store3d/
 ### Phase 0 — Setup
 - [x] **0.1** Folder structure, `requirements.txt`, venv instructions, `.env.example`, `.gitignore`.
 - [x] **0.2** `tools/inspect_dxf.py`: print layers, entity counts per layer, block names with sizes, text strings, `$INSUNITS`. Run on all 17 DXFs in `test_cases/` → `docs/dxf_survey.md`.
-- [ ] **0.3** Write `docs/parts_spec.md` (Section 2.2) — the single spec shared by the prompt and the renderer.
+- [x] **0.3** Write `docs/parts_spec.md` (Section 2.2) — the single spec shared by the prompt and the renderer.
 
 **Verify:** survey covers all 7 stores (17 DXFs); parts spec reviewed by me.
 
@@ -308,4 +312,5 @@ Only when asked.
 | 2026-11-25 | 0.2 | tools/inspect_dxf.py + docs/dxf_survey.md (17 files, all mm) |
 | 2026-11-25 | 1.1 | parse.py + tests/test_parse.py: 88 tests pass on all 17 DXFs |
 | 2026-11-25 | 1.2 | digest.py + tests: ~1.4-1.9k tokens per file, 191 tests pass |
+| 2026-11-25 | 0.3 | docs/parts_spec.md written (8 shapes: box, cylinder, shelves, text_panel, wedge, sphere, ring, prism) |
 | 2026-11-25 | — | Roadmap replaced by v3 (Claude designs fixtures as parts; old 0.2 golden extraction dropped, inspect task renumbered 0.2) |
