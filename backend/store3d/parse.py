@@ -25,7 +25,11 @@ SKIP_IN_BLOCK = ("TEXT", "MTEXT", "HATCH", "ATTDEF", "POINT")
 
 
 class DxfError(Exception):
-    """Raised for files we cannot use (bad file, unsupported units)."""
+    """Raised for files we cannot use. `code` says why: not_a_dxf, unsupported_units, no_walls."""
+
+    def __init__(self, message, code="bad_dxf"):
+        super().__init__(message)
+        self.code = code
 
 
 # --------------------------------------------------------------------------- reading
@@ -43,7 +47,7 @@ def load_doc(source):
                 os.unlink(f.name)
         return ezdxf.readfile(str(source))
     except (IOError, ezdxf.DXFError) as err:
-        raise DxfError(f"not a readable DXF file: {err}")
+        raise DxfError(f"not a readable DXF file: {err}", "not_a_dxf")
 
 
 def unit_scale(doc):
@@ -53,7 +57,7 @@ def unit_scale(doc):
         return MM_PER_UNIT[code], []
     if code == 0:  # unitless: assume mm (all our samples are), but say so
         return 1.0, ["$INSUNITS is unitless; assuming millimetres"]
-    raise DxfError(f"unsupported units code {code}")
+    raise DxfError(f"unsupported units (DXF code {code}); the file must be in mm, cm, m, inch or foot", "unsupported_units")
 
 
 def block_footprint(doc, name, cache):
@@ -242,7 +246,7 @@ def build_geometry(parsed, roles=None):
     if leftover:
         warnings.append(f"{leftover} wall lines did not form closed shapes")
     if not wall_polys:
-        raise DxfError("no walls found")
+        raise DxfError("no walls found: the plan needs closed wall shapes or lines on a wall layer", "no_walls")
 
     wall_shapes = cut_holes([Polygon(w).buffer(0) for w in wall_polys])
     if ob is None:

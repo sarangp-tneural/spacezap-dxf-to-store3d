@@ -81,7 +81,7 @@ class FakeClaude:
 
     def __init__(self, brand="Acme", sub_brands=("A",)):
         self.brand, self.sub_brands = brand, list(sub_brands)
-        self.global_calls, self.asked, self.lock = 0, [], threading.Lock()
+        self.global_calls, self.asked, self.lock, self.texts = 0, [], threading.Lock(), []
         self.messages = SimpleNamespace(stream=self.stream)
 
     @property
@@ -91,6 +91,7 @@ class FakeClaude:
     @contextmanager
     def stream(self, **kwargs):
         text = kwargs["messages"][0]["content"]
+        self.texts.append(text)
         if "TASK GLOBAL" in text:
             digest = json.loads(text.split("DIGEST of the store plan (JSON):\n")[1].split("\n\n")[0])
             with self.lock:

@@ -43,7 +43,7 @@ def merge_cached_theme(design, record):
     return design
 
 
-def design_with_cache(digest, cache, brand_hint, guidelines, settings, client, regenerate, label):
+def design_with_cache(digest, cache, brand_hint, guidelines, settings, client, regenerate, label, say=lambda s, m: None):
     """Returns (design v3 shape, info, brand_id, new_blocks, global_new, notes).
     new_blocks = blocks Claude designed now (to be cached); global_new = the store-level design came from Claude."""
     started = time.time()
@@ -62,6 +62,7 @@ def design_with_cache(digest, cache, brand_hint, guidelines, settings, client, r
         try:
             if client is None:
                 raise AIError("no API client")
+            say("design", "Asking Claude about the brand, theme and layers")
             design, usage = design_global(digest, brand_hint, guidelines, settings, client, label)
             usages.append(usage)
             global_new = True
@@ -86,6 +87,8 @@ def design_with_cache(digest, cache, brand_hint, guidelines, settings, client, r
             fixtures[b] = hit
             cached_blocks.append(b)
     needed = [b for b in blocks if b not in fixtures]
+    say("design", f"{len(cached_blocks)} fixture designs from the cache; designing {len(needed)} new" if needed
+        else f"All {len(blocks)} fixture designs came from the cache")
     new_fixtures, assumptions, missing = {}, [], []
     if needed and client is None:
         missing = needed
@@ -105,19 +108,23 @@ def design_with_cache(digest, cache, brand_hint, guidelines, settings, client, r
 
 
 def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=None, settings=None, client=None,
-                 cache=None, regenerate=False, self_check=None):
+                 cache=None, regenerate=False, self_check=None, progress=None):
     """source: path or bytes. design: a ready-made Claude design (skips Claude and the cache, for tests/replays).
     cache: a DesignCache, or None for no caching. regenerate: ignore cached designs (locked ones are kept).
     self_check: screenshot the result and let Claude fix visible problems (default: STORE3D_SELF_CHECK in .env).
+    progress: optional callable(stage, message) told what the pipeline is doing (for a progress bar).
     Returns (scene dict, info dict: Claude calls/tokens, which blocks came from the cache)."""
+    say = progress or (lambda stage, message: None)
     warnings, info, brand_id, new_blocks, global_new = [], {}, None, [], False
     design_given = design is not None
     name = name or (os.path.basename(str(source)) if not isinstance(source, (bytes, bytearray)) else "upload.dxf")
 
+    say("parse", "Reading the DXF")
     parsed = parse_dxf(source)                                   # step 1
     geo = build_geometry(parsed)                                 # roles guessed from layer names
     digest = build_digest(parsed, geo)                           # step 2
 
+    say("design", "Working out what is in the plan")
     if design is None:                                           # step 3 (with the design cache)
         settings = settings or load_settings()
         try:
@@ -128,9 +135,10 @@ def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=Non
             design = {}
         else:
             design, info, brand_id, new_blocks, global_new, notes = design_with_cache(
-                digest, cache, brand_hint, guidelines, settings, client, regenerate, name)
+                digest, cache, brand_hint, guidelines, settings, client, regenerate, name, say)
             warnings += notes
 
+    say("validate", "Checking the design")
     clean, validation_warnings = validate_design(design, digest)  # step 4
     warnings += validation_warnings
 
@@ -154,11 +162,13 @@ def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=Non
     except DxfError as err:
         warnings.append(f"layer roles gave no usable geometry ({err}); keyword roles kept")
 
+    say("scene", "Building the 3D scene")
     scene = build_scene(name, geo, clean, digest, warnings)       # step 5
 
     wanted = settings.get("self_check", False) if self_check is None and settings else bool(self_check)
     if wanted and client is not None and design_given is False:   # step 7 (optional)
         try:
+            say("selfcheck", "Reviewing screenshots of the store (self-check)")
             report = run_self_check(scene, settings, client, locked=lambda b: bool(cache and brand_id and cache.is_locked(brand_id, b)),
                                     label=name)
             info["self_check"] = report

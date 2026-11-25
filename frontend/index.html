@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store3D</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+
+<!-- 1. upload -->
+<main id="upload" class="center">
+  <h1>Store3D</h1>
+  <p class="lead">Turn a store plan (DXF) into a branded 3D store.</p>
+
+  <form id="form" novalidate>
+    <label id="drop" class="drop" tabindex="0">
+      <input id="file" type="file" accept=".dxf" hidden>
+      <span class="drop-title" id="drop-title">Drop a .dxf here, or click to choose</span>
+      <span class="muted" id="drop-sub">Millimetres, centimetres, metres, inches or feet</span>
+    </label>
+
+    <div class="row">
+      <label class="field"><span>Brand hint <span class="muted">(optional)</span></span>
+        <input id="hint" type="text" maxlength="80" placeholder="e.g. Titan Eye+">
+      </label>
+      <label class="field"><span>Brand guidelines <span class="muted">(optional, .txt or .md)</span></span>
+        <input id="guidelines" type="file" accept=".txt,.md,text/plain,text/markdown">
+      </label>
+    </div>
+    <label class="check"><input id="selfcheck" type="checkbox"> Self-check: let Claude review screenshots and fix visible problems <span class="muted">(slower, uses more AI)</span></label>
+
+    <div class="actions">
+      <button id="go" class="primary" type="submit" disabled>Create 3D store</button>
+      <button id="load-btn" type="button" class="link">Load a saved scene.json</button>
+      <input id="load" type="file" accept=".json,application/json" hidden>
+    </div>
+  </form>
+  <p id="ai-note" class="muted" hidden>No AI key is set on the server: fixtures that are not cached appear as labelled boxes.</p>
+</main>
+
+<!-- 2. progress -->
+<main id="progress" class="center" hidden>
+  <div class="spinner" aria-hidden="true"></div>
+  <h2>Building your store</h2>
+  <ol id="steps" aria-live="polite"></ol>
+  <p class="muted"><span id="elapsed">0</span> s · the first run of a new brand takes about a minute</p>
+</main>
+
+<!-- 3. result -->
+<section id="result" hidden>
+  <div id="stage"></div>
+  <div id="bar">
+    <strong>Store3D</strong>
+    <span id="views" role="group" aria-label="Camera view">
+      <button data-view="iso">3D</button><button data-view="top">Plan</button><button data-view="front">Front</button><button data-view="walk">Walk</button>
+    </span>
+    <select id="walls" aria-label="Walls"><option value="full">Walls: full</option><option value="low">Walls: low</option><option value="hidden">Walls: hidden</option></select>
+    <button id="panel-toggle" class="link" aria-expanded="true">Details</button>
+  </div>
+  <aside id="panel" aria-label="Store details">
+    <h2 id="brand-name"></h2>
+    <p class="muted" id="brand-sub"></p>
+    <div class="meter" title="How sure Claude is about the brand"><div id="conf-bar"></div></div>
+    <p class="muted" id="conf-text"></p>
+
+    <div id="inspect" class="card"><span class="muted">Click a fixture to inspect it.</span></div>
+
+    <details open><summary>Assumptions <span id="n-assume" class="badge"></span></summary><ul id="assumptions"></ul></details>
+    <details open><summary>Warnings <span id="n-warn" class="badge"></span></summary><ul id="warnings"></ul></details>
+    <details id="sc-block" hidden><summary>Self-check</summary><div id="selfcheck-report"></div></details>
+    <p class="muted" id="usage"></p>
+
+    <div class="actions col">
+      <button id="download" class="primary">Download scene.json</button>
+      <button id="regen" title="Ask Claude again for every fixture (locked designs are kept)">Regenerate designs</button>
+      <button id="again" class="link">Upload another plan</button>
+    </div>
+    <p class="muted small">Walk: click the view, then W A S D and the mouse. Esc releases the mouse.</p>
+  </aside>
+</section>
+
+<div id="error" role="alert" hidden>
+  <strong id="error-title"></strong> <span id="error-text"></span>
+  <button id="error-close" class="link" aria-label="Dismiss">×</button>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

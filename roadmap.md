@@ -262,10 +262,10 @@ One script, `tools/poc.py`, runs steps 1–5 on any DXF and writes `scene.json`.
 ---
 
 ### Phase 4 — API + upload page
-- [ ] **4.1** `api.py`: `POST /api/scene` (multipart `.dxf`, optional `brand_hint`, optional `guidelines` file, `self_check` flag), `GET /api/health`. Clear errors: not a DXF / unsupported units / no walls / AI unavailable.
-- [ ] **4.2** `main.py` serves API + `frontend/`.
-- [ ] **4.3** `index.html` + `app.js`: DXF drag-and-drop, optional brand guidelines upload, progress, errors, 3D view, "Regenerate", self-check toggle, "Download scene.json", "Load saved scene.json".
-- [ ] **4.4** Side panel: brand + confidence, `assumptions`, `warnings`.
+- [x] **4.1** `api.py`: `POST /api/scene` (multipart `.dxf`, optional `brand_hint`, optional `guidelines` file, `self_check` flag), `GET /api/health`. Clear errors: not a DXF / unsupported units / no walls / AI unavailable.
+- [x] **4.2** `main.py` serves API + `frontend/`.
+- [x] **4.3** `index.html` + `app.js`: DXF drag-and-drop, optional brand guidelines upload, progress, errors, 3D view, "Regenerate", self-check toggle, "Download scene.json", "Load saved scene.json".
+- [x] **4.4** Side panel: brand + confidence, `assumptions`, `warnings`.
 
 **Verify:** `uvicorn main:app --reload`, upload 3 different stores; upload a `.txt` → clean error.
 
@@ -320,4 +320,5 @@ Only when asked.
 | 2026-11-25 | 1.7 | Evaluation on 3 stores x 3 runs (docs/poc_results.md). Found and fixed: Claude stopped after 1 fixture (-> two-stage call, every block required), and returned parts: [] (-> minItems 1). Final: 100% valid fixtures, 0 labelled boxes, ~$0.22 and ~20 s per store. Visual scores pending (user) |
 | 2026-11-25 | 2.1-2.4 | cache.py, cache-aware pipeline, locked flag, regenerate, tools/cache_tool.py; 329 tests. Live: vijay2 6 calls then 0 calls; kbagh (new store) 2 calls, 25/28 designs from cache; no API key still works from the cache |
 | 2026-11-25 | 3.1-3.5 | StoreViewer.js + build.js + viewer.html (views, walls mode, walk-through, click-to-inspect), screenshot.py (Playwright), selfcheck.py + ai.review_scene + front-blocked code check; 339 tests. Live: self-check restored 5/5 planted facing defects and rebuilt empty wall bays (docs/phase3_screens) |
+| 2026-11-25 | 4.1-4.4 | api.py (POST /api/scene, /api/scene/stream with progress, /api/health, error codes), main.py, index.html + app.js + style.css, DxfError codes, progress hook; 351 tests + tools/e2e_check.py (7 browser checks pass) |
 | 2026-11-25 | — | Roadmap replaced by v3 (Claude designs fixtures as parts; old 0.2 golden extraction dropped, inspect task renumbered 0.2) |
