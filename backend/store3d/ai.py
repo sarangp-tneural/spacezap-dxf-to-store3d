@@ -22,7 +22,10 @@ from pathlib import Path
 import anthropic
 from dotenv import load_dotenv
 
-from .prompts import ROLES, fixture_blocks, fixtures_message, global_message, system_prompt
+import base64
+
+from .prompts import (ROLES, fixture_blocks, fixtures_message, global_message, review_system_prompt, review_text,
+                      system_prompt)
 
 ROOT = Path(__file__).resolve().parents[2]          # repo root (holds .env and logs/)
 GLOBAL_MAX_TOKENS = 8000
@@ -45,6 +48,7 @@ def load_settings():
         "api_key": os.getenv("ANTHROPIC_API_KEY") or None,
         "model": os.getenv("CLAUDE_MODEL") or None,
         "log_path": Path(os.getenv("STORE3D_AI_LOG") or ROOT / "logs" / "ai_calls.jsonl"),
+        "self_check": os.getenv("STORE3D_SELF_CHECK", "false").strip().lower() in ("1", "true", "yes"),
         "cache_dir": Path(os.getenv("STORE3D_CACHE_DIR") or ROOT / "backend" / "data"),
     }
 
@@ -166,7 +170,7 @@ def log_call(settings, record):
         f.write(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "model": settings["model"], **record}) + "\n")
 
 
-def call_json(client, settings, user_text, schema, max_tokens, label, what):
+def call_json(client, settings, user_text, schema, max_tokens, label, what, system=None, effort="medium"):
     """One streamed request returning parsed JSON; one retry on a bad reply. Returns (obj, usage dict)."""
     last = None
     for attempt in (1, 2):
@@ -176,9 +180,9 @@ def call_json(client, settings, user_text, schema, max_tokens, label, what):
             # (Prompt caching was tried: no hits, because each call's reply schema differs, so it only added cost.)
             with client.messages.stream(
                 model=settings["model"], max_tokens=max_tokens,
-                system=system_prompt(),
+                system=system or system_prompt(),
                 messages=[{"role": "user", "content": user_text}],
-                output_config={"effort": "medium", "format": {"type": "json_schema", "schema": schema}},
+                output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
             ) as stream:
                 message = stream.get_final_message()
             u = message.usage
@@ -240,6 +244,37 @@ def design_fixtures(digest, design, blocks, brand_hint=None, guidelines=None, se
                 assumptions += reply["assumptions"]
                 usages.append(u)
     return fixtures, assumptions, missing, usages
+
+
+REVIEW_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["verdict", "problems", "fixture_fixes", "facing_fixes"],
+    "properties": {
+        "verdict": {"type": "string", "enum": ["ok", "problems"]},
+        "problems": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False, "required": ["view", "block", "what"],
+            "properties": {"view": {"type": "string"}, "block": {"type": ["string", "null"]}, "what": {"type": "string"}}}},
+        "fixture_fixes": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["block", "display_name", "sub_brand", "height_mm", "parts"],
+            "properties": {"block": {"type": "string"}, **FIXTURE_SCHEMA["properties"]}}},
+        "facing_fixes": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False, "required": ["id", "facing"],
+            "properties": {"id": {"type": "string"}, "facing": {"type": "string", "enum": ["+x", "-x", "+y", "-y"]}}}},
+    },
+}
+
+
+def review_scene(shots, scene, settings=None, client=None, label="", blocked=()):
+    """Ask Claude to look at screenshots ({view: PNG bytes}) of the scene and propose fixes.
+    Returns (reply dict, usage). Raises AIError."""
+    settings = settings or load_settings()
+    client = client or make_client(settings)
+    content = [{"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                            "data": base64.b64encode(png).decode()}} for png in shots.values()]
+    content.append({"type": "text", "text": review_text({**scene, "_views": list(shots)}, blocked)})
+    return call_json(client, settings, content, REVIEW_SCHEMA, GLOBAL_MAX_TOKENS, label, "review",
+                     system=review_system_prompt(), effort="high")
 
 
 TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")

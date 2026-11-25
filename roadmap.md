@@ -251,11 +251,11 @@ One script, `tools/poc.py`, runs steps 1–5 on any DXF and writes `scene.json`.
 ---
 
 ### Phase 3 — Full renderer
-- [ ] **3.1** `StoreViewer.js` + `build.js`: scene setup (lights, camera, shadows, views, walk-through). The three.js scene setup may be adapted from the old HTML; its fixture code is **not** reused.
-- [ ] **3.2** `parts.js` finished: all shapes and materials from `parts_spec.md`; `brand` material resolves to the fixture's sub-brand colour from `scene.theme`. No brand or fixture names in the code.
-- [ ] **3.3** All sizes (camera centre, shadow bounds, wall height) computed from `scene.size` and `scene.theme`.
-- [ ] **3.4** Click-to-inspect shows `display_name`, sub-brand, zone, size.
-- [ ] **3.5** `selfcheck.py` + `tools/screenshot.py` (step 7): Playwright renders 3–4 views → sent to Claude with the design → Claude returns problems + JSON fixes → apply → max 2 rounds. Controlled by `STORE3D_SELF_CHECK`.
+- [x] **3.1** `StoreViewer.js` + `build.js`: scene setup (lights, camera, shadows, views, walk-through). The three.js scene setup may be adapted from the old HTML; its fixture code is **not** reused.
+- [x] **3.2** `parts.js` finished: all shapes and materials from `parts_spec.md`; `brand` material resolves to the fixture's sub-brand colour from `scene.theme`. No brand or fixture names in the code.
+- [x] **3.3** All sizes (camera centre, shadow bounds, wall height) computed from `scene.size` and `scene.theme`.
+- [x] **3.4** Click-to-inspect shows `display_name`, sub-brand, zone, size.
+- [x] **3.5** `selfcheck.py` + `tools/screenshot.py` (step 7): Playwright renders 3–4 views → sent to Claude with the design → Claude returns problems + JSON fixes → apply → max 2 rounds. Controlled by `STORE3D_SELF_CHECK`.
 
 **Verify:** 3 different stores render with no code changes; self-check run shows before/after screenshots.
 
@@ -319,4 +319,5 @@ Only when asked.
 | 2026-11-25 | 1.6 | frontend/viewer/parts.js (8 shapes) + tools/poc_view.html; vijay2 and kbagh (no AI) render in headless Chrome |
 | 2026-11-25 | 1.7 | Evaluation on 3 stores x 3 runs (docs/poc_results.md). Found and fixed: Claude stopped after 1 fixture (-> two-stage call, every block required), and returned parts: [] (-> minItems 1). Final: 100% valid fixtures, 0 labelled boxes, ~$0.22 and ~20 s per store. Visual scores pending (user) |
 | 2026-11-25 | 2.1-2.4 | cache.py, cache-aware pipeline, locked flag, regenerate, tools/cache_tool.py; 329 tests. Live: vijay2 6 calls then 0 calls; kbagh (new store) 2 calls, 25/28 designs from cache; no API key still works from the cache |
+| 2026-11-25 | 3.1-3.5 | StoreViewer.js + build.js + viewer.html (views, walls mode, walk-through, click-to-inspect), screenshot.py (Playwright), selfcheck.py + ai.review_scene + front-blocked code check; 339 tests. Live: self-check restored 5/5 planted facing defects and rebuilt empty wall bays (docs/phase3_screens) |
 | 2026-11-25 | — | Roadmap replaced by v3 (Claude designs fixtures as parts; old 0.2 golden extraction dropped, inspect task renumbered 0.2) |

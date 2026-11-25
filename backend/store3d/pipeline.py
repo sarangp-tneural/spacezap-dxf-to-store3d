@@ -15,6 +15,8 @@ from .digest import build_digest
 from .parse import DxfError, build_geometry, parse_dxf
 from .prompts import fixture_blocks
 from .scene import build_scene
+from .screenshot import ScreenshotError
+from .selfcheck import self_check as run_self_check
 from .validate import validate_design
 
 
@@ -103,11 +105,13 @@ def design_with_cache(digest, cache, brand_hint, guidelines, settings, client, r
 
 
 def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=None, settings=None, client=None,
-                 cache=None, regenerate=False):
+                 cache=None, regenerate=False, self_check=None):
     """source: path or bytes. design: a ready-made Claude design (skips Claude and the cache, for tests/replays).
     cache: a DesignCache, or None for no caching. regenerate: ignore cached designs (locked ones are kept).
+    self_check: screenshot the result and let Claude fix visible problems (default: STORE3D_SELF_CHECK in .env).
     Returns (scene dict, info dict: Claude calls/tokens, which blocks came from the cache)."""
     warnings, info, brand_id, new_blocks, global_new = [], {}, None, [], False
+    design_given = design is not None
     name = name or (os.path.basename(str(source)) if not isinstance(source, (bytes, bytearray)) else "upload.dxf")
 
     parsed = parse_dxf(source)                                   # step 1
@@ -150,4 +154,18 @@ def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=Non
     except DxfError as err:
         warnings.append(f"layer roles gave no usable geometry ({err}); keyword roles kept")
 
-    return build_scene(name, geo, clean, digest, warnings), info  # step 5
+    scene = build_scene(name, geo, clean, digest, warnings)       # step 5
+
+    wanted = settings.get("self_check", False) if self_check is None and settings else bool(self_check)
+    if wanted and client is not None and design_given is False:   # step 7 (optional)
+        try:
+            report = run_self_check(scene, settings, client, locked=lambda b: bool(cache and brand_id and cache.is_locked(brand_id, b)),
+                                    label=name)
+            info["self_check"] = report
+            if cache and brand_id:                                # improved designs replace the cached ones
+                sizes = {b: digest["blocks"][b]["size"] for b in digest["blocks"]}
+                for b in report["fixed_blocks"]:
+                    cache.put_fixture(brand_id, b, scene["fixture_designs"][b], sizes[b], settings["model"], force=True)
+        except (ScreenshotError, AIError) as err:
+            scene["warnings"].append(f"self-check skipped: {err}")
+    return scene, info

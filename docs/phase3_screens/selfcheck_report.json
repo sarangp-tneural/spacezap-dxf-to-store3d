@@ -1,0 +1,82 @@
+{
+ "rounds": [
+  {
+   "round": 1,
+   "verdict": "problems",
+   "problems": [
+    {
+     "view": "iso",
+     "block": "CB1",
+     "what": "CB1, CB2, ES2 and rr are tall (2400 mm) brand wall units, but each has only a 100 mm dark base plate. They render as black strips on the floor with no shelves, back panel or sign. e47 also faces -y, along its 3250 mm length, although it stands against the right wall and should face -x."
+    },
+    {
+     "view": "plan",
+     "block": "CB2",
+     "what": "The CELEBRATION, REGAL WEDDING and ETHNIC SILVER wall runs on the left, right and back walls are empty. The wall bays have no sign or brand colour and look unfinished next to the EE 3 and 92.5m1 units."
+    },
+    {
+     "view": "iso",
+     "block": "MIRROR",
+     "what": "The mirror is a 60 mm dark plate on the floor with no mirror surface. e46 faces -y and should face -x, into the room from the right wall."
+    },
+    {
+     "view": "plan",
+     "block": "CB6",
+     "what": "e86 faces +y and e87 faces -x, which puts their 2400 mm brand slab across the 835 mm width. They show as thin orange walls standing in the middle of the floor with the shelves facing sideways. Both should face along their short axis so the long side is the display front."
+    }
+   ],
+   "fixed_blocks": [
+    "CB1",
+    "CB2",
+    "rr",
+    "ES2",
+    "MIRROR"
+   ],
+   "fixed_items": [
+    "e47",
+    "e46",
+    "e86",
+    "e87"
+   ],
+   "notes": []
+  },
+  {
+   "round": 2,
+   "verdict": "problems",
+   "problems": [
+    {
+     "view": "iso",
+     "block": "CB VANITY",
+     "what": "A dark cylinder 1800 mm tall and 340 mm wide runs through the vanity counter and looks like a pole. It was probably meant to be a stool. The mirror floats at 900 mm, 100 mm above the counter top. I rebuilt it as a counter with a mirror on the back and a low stool in front."
+    }
+   ],
+   "fixed_blocks": [
+    "CB VANITY"
+   ],
+   "fixed_items": [],
+   "notes": []
+  }
+ ],
+ "fixed_blocks": [
+  "CB1",
+  "CB2",
+  "rr",
+  "ES2",
+  "MIRROR",
+  "CB VANITY"
+ ],
+ "fixed_items": [
+  "e47",
+  "e46",
+  "e86",
+  "e87"
+ ],
+ "usage": {
+  "calls": 2,
+  "seconds": 79.6,
+  "input_tokens": 40572,
+  "output_tokens": 7437,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0
+ }
+}

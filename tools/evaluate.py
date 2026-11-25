@@ -113,7 +113,7 @@ def take_screenshots(stores):
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         time.sleep(1.5)
-        jobs = [(f"http://127.0.0.1:8766/tools/poc_view.html?scene=/scenes/eval/{s}_r1.scene.json&view={v}", SHOTS / f"{s}_{v}.png")
+        jobs = [(f"http://127.0.0.1:8766/frontend/viewer.html?scene=/scenes/eval/{s}_r1.scene.json&view={v}", SHOTS / f"{s}_{v}.png")
                 for s in stores for v in ("iso", "top")]
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(lambda j: screenshot(*j), jobs))

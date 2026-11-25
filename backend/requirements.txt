@@ -7,3 +7,4 @@ pydantic
 python-dotenv
 anthropic
 pytest
+playwright         # screenshots for the self-check (uses a system Chrome or 'playwright install chromium')

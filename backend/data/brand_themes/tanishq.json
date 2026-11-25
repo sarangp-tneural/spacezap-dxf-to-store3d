@@ -28,7 +28,8 @@
   "TNAI REF": "ignore",
   "WALL": "wall",
   "boh_outline": "zone",
-  "door": "door"
+  "door": "door",
+  "store outline": "outline"
  },
  "locked": false,
  "main_door_block": "doors_d_1500",

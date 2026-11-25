@@ -9,7 +9,7 @@
 Writes scenes/<name>.scene.json
 
 To look at it:  python -m http.server 8765   (from the repo root), then open
-  http://localhost:8765/tools/poc_view.html?scene=/scenes/<name>.scene.json   (add &view=top for the plan)
+  http://localhost:8765/frontend/viewer.html?scene=/scenes/<name>.scene.json   (add &view=top for the plan)
 """
 import argparse
 import json

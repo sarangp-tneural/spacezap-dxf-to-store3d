@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store3D viewer</title>
+<style>
+  :root { --bg: #e9eaec; --panel: #fffe; --text: #1d1f23; --muted: #6a6f78; --accent: #1f6feb; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1b1d21; --panel: #25282ee6; --text: #e8eaed; --muted: #9aa0aa; } }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; padding: 8px 16px; background: var(--panel); display: flex; gap: 8px;
+         align-items: center; flex-wrap: wrap; z-index: 2; }
+  #bar button, #bar select { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid #8884; background: transparent; color: inherit; cursor: pointer; }
+  #bar button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #info { position: fixed; left: 16px; bottom: 16px; max-width: min(440px, calc(100vw - 32px)); padding: 10px 14px;
+          background: var(--panel); border-radius: 8px; z-index: 2; }
+  #info .muted { color: var(--muted); font-size: 12px; }
+  #warn { max-height: 120px; overflow: auto; font-size: 12px; color: #a35f00; margin-top: 4px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="bar">
+  <b>Store3D</b>
+  <input type="file" id="file" accept=".json" aria-label="Load a scene.json">
+  <span id="views">
+    <button data-view="iso">3D</button><button data-view="top">Plan</button><button data-view="front">Front</button><button data-view="walk">Walk</button>
+  </span>
+  <select id="walls" aria-label="Walls"><option value="full">Walls: full</option><option value="low">Walls: low</option><option value="hidden">Walls: hidden</option></select>
+  <span id="status" class="muted">choose a scene.json</span>
+</div>
+<div id="info">
+  <div id="title"></div>
+  <div id="pick" class="muted">Click a fixture to inspect it. Walk: click the view, then W A S D and the mouse (Esc to release).</div>
+  <div id="warn"></div>
+</div>
+
+<script type="module">
+// Thin page around StoreViewer. Open  /frontend/viewer.html?scene=/path/to/x.scene.json[&view=top][&walls=low]
+// (serve the repo root, e.g. python -m http.server). The upload page (Phase 4) uses the same StoreViewer.
+import { StoreViewer } from './viewer/StoreViewer.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const viewer = new StoreViewer($('stage'), {
+  onSelect: (d) => {
+    $('pick').innerHTML = d
+      ? `<b>${esc(d.display_name)}</b><br>block ${esc(d.block)} · ${esc(d.sub_brand || 'no sub-brand')} · zone ${esc(d.zone)}<br>` +
+        `${d.size_mm[0]} × ${d.size_mm[1]} mm · height ${d.height_mm} mm`
+      : 'Click a fixture to inspect it.';
+  },
+});
+window.viewer = viewer;
+
+function show(scene) {
+  viewer.load(scene);
+  viewer.setWallMode($('walls').value);
+  const v = params.get('view');
+  if (v) { viewer.setView(v); mark(v); } else mark('iso');
+  $('title').innerHTML = `<b>${esc(scene.brand.name)}</b> (${Math.round(scene.brand.confidence * 100)}%) · ${esc(scene.store_type)}<br>` +
+    `<span class="muted">${(scene.size[0] / 1000).toFixed(1)} × ${(scene.size[1] / 1000).toFixed(1)} m · ${scene.items.length} fixtures · ${esc(scene.source.file)}</span>`;
+  $('warn').innerHTML = scene.warnings.map((w) => '⚠ ' + esc(w)).join('<br>');
+  $('status').textContent = 'ready';
+  window.__ready = true;
+}
+function mark(view) { document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.view === view)); }
+
+document.querySelectorAll('#views button').forEach((b) => b.onclick = () => { viewer.setView(b.dataset.view); mark(b.dataset.view); });
+$('walls').onchange = () => viewer.setWallMode($('walls').value);
+$('file').onchange = async (e) => show(JSON.parse(await e.target.files[0].text()));
+if (params.get('walls')) $('walls').value = params.get('walls');
+
+const url = params.get('scene');
+if (url) fetch(url).then((r) => r.json()).then(show).catch((e) => { $('status').textContent = 'error: ' + e; window.__error = String(e); });
+</script>
+</body>
+</html>

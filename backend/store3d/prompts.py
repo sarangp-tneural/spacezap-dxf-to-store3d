@@ -107,3 +107,49 @@ def fixtures_message(digest, design, blocks, brand_hint=None, guidelines=None):
     parts.append(f"TASK FIXTURES. Design exactly these {len(blocks)} fixture blocks, each with real parts: "
                  + json.dumps(blocks) + ". Reply with the JSON only.")
     return "\n\n".join(parts)
+
+
+REVIEW_TEMPLATE = """\
+You are a retail store designer reviewing 3D renders of a store that was generated from a JSON design.
+You see screenshots (iso, plan, front, walk-through) and the fixture designs that produced them.
+
+Go through the views and check, one by one:
+1. Wall units, shelving and signs must face INTO the room. Anything whose shelves, display or sign faces a wall
+   is wrong. The list "FRONT BLOCKED BY A WALL" below comes from a code check: treat each id as a strong
+   suspect, look at it in the views, and fix its facing (facing_fixes) when the render confirms it.
+2. A fixture's parts must sit sensibly: nothing floating, nothing sticking out, a sign on the customer side
+   (high `v`), proportions believable for what the fixture is named.
+3. Text readable and on the front; counters and tables low and open; nothing blocking the entrance.
+4. Colours agree with the sub-brand of the fixture and the rest of the store.
+If everything passes, answer verdict "ok" with no fixes. Do not redesign what looks fine, and do not nitpick
+style, but DO report anything that fails a check above.
+
+You can fix two things (never positions or sizes of the footprint):
+- fixture_fixes: replace a fixture's whole design for one block (same format and rules as the PARTS SPEC).
+  The new design applies to every placement of that block. At most 6 fixes.
+- facing_fixes: change which way one placed item faces ("+x", "-x", "+y", "-y"), by item id.
+Each problem names the view where you saw it and, if it is about one fixture, its block.
+
+PARTS SPEC (the renderer draws exactly this)
+============================================
+{spec}
+"""
+
+
+def review_system_prompt():
+    return REVIEW_TEMPLATE.format(spec=SPEC_PATH.read_text(encoding="utf-8"))
+
+
+def review_text(scene, blocked=()):
+    """The text half of the review request: what is in the store, compactly."""
+    designs = {b: {"display_name": d["display_name"], "sub_brand": d["sub_brand"], "height_mm": d["height_mm"],
+                   "parts": d["parts"]} for b, d in scene["fixture_designs"].items()}
+    items = [[i["id"], i["block"], i["f"], i["b"]] for i in scene["items"]]
+    return "\n\n".join([
+        "STORE: " + json.dumps({"store_type": scene["store_type"], "brand": scene["brand"]["name"],
+                                 "sub_brands": scene["sub_brands"], "size_mm": scene["size"],
+                                 "front_side": scene["front_side"]}),
+        "FIXTURE DESIGNS (by block): " + json.dumps(designs, separators=(",", ":")),
+        "PLACED ITEMS [id, block, facing, footprint bbox mm]: " + json.dumps(items, separators=(",", ":")),
+        "FRONT BLOCKED BY A WALL (code check, ids): " + json.dumps(list(blocked)),
+        "The images above are, in order: " + ", ".join("view " + v for v in scene.get("_views", [])) + ". Review them."])
