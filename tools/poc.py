@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-from store3d.ai import load_settings  # noqa: E402
+from store3d.config import Config  # noqa: E402
 from store3d.cache import DesignCache  # noqa: E402
 from store3d.pipeline import dxf_to_scene  # noqa: E402
 
@@ -35,9 +35,9 @@ def main():
     a = ap.parse_args()
 
     design = {} if a.no_ai else (json.loads(Path(a.design).read_text()) if a.design else None)
-    settings = load_settings()
-    cache = None if (a.no_cache or a.no_ai or a.design) else DesignCache(settings["cache_dir"])
-    scene, info = dxf_to_scene(a.dxf, brand_hint=a.brand, design=design, settings=settings, cache=cache, regenerate=a.regenerate)
+    config = Config.from_env()
+    cache = None if (a.no_cache or a.no_ai or a.design) else DesignCache(config.cache_dir)
+    scene, info = dxf_to_scene(a.dxf, brand_hint=a.brand, design=design, config=config, cache=cache, regenerate=a.regenerate)
 
     out = Path(a.out) if a.out else ROOT / "scenes" / (Path(a.dxf).stem + ".scene.json")
     out.parent.mkdir(parents=True, exist_ok=True)

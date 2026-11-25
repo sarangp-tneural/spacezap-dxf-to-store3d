@@ -9,8 +9,9 @@ With a DesignCache, Claude is only asked for what the cache does not already kno
 import os
 import time
 
-from .ai import AIError, design_fixtures, design_global, load_settings, make_client, total_usage
-from .cache import MIN_COVERAGE, slug
+from .ai import AIError, design_fixtures, design_global, make_client, total_usage
+from .cache import MIN_COVERAGE, slug  # noqa: F401
+from .config import Config
 from .digest import build_digest
 from .parse import DxfError, build_geometry, parse_dxf
 from .prompts import fixture_blocks
@@ -43,7 +44,7 @@ def merge_cached_theme(design, record):
     return design
 
 
-def design_with_cache(digest, cache, brand_hint, guidelines, settings, client, regenerate, label, say=lambda s, m: None):
+def design_with_cache(digest, cache, brand_hint, guidelines, config, client, regenerate, label, say=lambda s, m: None):
     """Returns (design v3 shape, info, brand_id, new_blocks, global_new, notes).
     new_blocks = blocks Claude designed now (to be cached); global_new = the store-level design came from Claude."""
     started = time.time()
@@ -63,7 +64,7 @@ def design_with_cache(digest, cache, brand_hint, guidelines, settings, client, r
             if client is None:
                 raise AIError("no API client")
             say("design", "Asking Claude about the brand, theme and layers")
-            design, usage = design_global(digest, brand_hint, guidelines, settings, client, label)
+            design, usage = design_global(digest, brand_hint, guidelines, config, client, label)
             usages.append(usage)
             global_new = True
             brand_id = slug(design["brand"]["id"])
@@ -95,7 +96,7 @@ def design_with_cache(digest, cache, brand_hint, guidelines, settings, client, r
     elif needed:
         try:
             new_fixtures, assumptions, missing, fixture_usages = design_fixtures(
-                digest, design, needed, brand_hint, guidelines, settings, client, label)
+                digest, design, needed, brand_hint, guidelines, config, client, label)
             usages += fixture_usages
         except AIError as err:
             notes.append(f"AI unavailable for fixture designs: {err}")
@@ -107,7 +108,7 @@ def design_with_cache(digest, cache, brand_hint, guidelines, settings, client, r
     return design, info, brand_id, list(new_fixtures), global_new, notes
 
 
-def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=None, settings=None, client=None,
+def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=None, config=None, client=None,
                  cache=None, regenerate=False, self_check=None, progress=None):
     """source: path or bytes. design: a ready-made Claude design (skips Claude and the cache, for tests/replays).
     cache: a DesignCache, or None for no caching. regenerate: ignore cached designs (locked ones are kept).
@@ -117,6 +118,7 @@ def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=Non
     say = progress or (lambda stage, message: None)
     warnings, info, brand_id, new_blocks, global_new = [], {}, None, [], False
     design_given = design is not None
+    ai_error = None
     name = name or (os.path.basename(str(source)) if not isinstance(source, (bytes, bytearray)) else "upload.dxf")
 
     say("parse", "Reading the DXF")
@@ -126,17 +128,19 @@ def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=Non
 
     say("design", "Working out what is in the plan")
     if design is None:                                           # step 3 (with the design cache)
-        settings = settings or load_settings()
+        config = config or Config.from_env()
         try:
-            client = client or make_client(settings)
+            client = client or make_client(config)
         except AIError as err:                                   # no API key: the cache can still answer
-            client, warnings = None, [f"AI unavailable: {err}"]
+            client, ai_error = None, err
         if client is None and cache is None:
             design = {}
         else:
             design, info, brand_id, new_blocks, global_new, notes = design_with_cache(
-                digest, cache, brand_hint, guidelines, settings, client, regenerate, name, say)
+                digest, cache, brand_hint, guidelines, config, client, regenerate, name, say)
             warnings += notes
+            if ai_error and (info["missing_blocks"] or notes):    # only worth saying if the AI was actually needed
+                warnings.insert(0, f"AI unavailable: {ai_error}")
 
     say("validate", "Checking the design")
     clean, validation_warnings = validate_design(design, digest)  # step 4
@@ -145,7 +149,7 @@ def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=Non
     if cache and brand_id:                                       # remember what Claude just designed
         sizes = {b: digest["blocks"][b]["size"] for b in digest["blocks"]}
         for b in new_blocks:
-            cache.put_fixture(brand_id, b, clean["fixtures"][b], sizes[b], settings["model"] if settings else "",
+            cache.put_fixture(brand_id, b, clean["fixtures"][b], sizes[b], config.model if config else "",
                               force=regenerate)
         if global_new:
             door_block = {row[0]: row[2] for row in digest["doors"]}
@@ -165,17 +169,17 @@ def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=Non
     say("scene", "Building the 3D scene")
     scene = build_scene(name, geo, clean, digest, warnings)       # step 5
 
-    wanted = settings.get("self_check", False) if self_check is None and settings else bool(self_check)
+    wanted = config.self_check if self_check is None and config else bool(self_check)
     if wanted and client is not None and design_given is False:   # step 7 (optional)
         try:
             say("selfcheck", "Reviewing screenshots of the store (self-check)")
-            report = run_self_check(scene, settings, client, locked=lambda b: bool(cache and brand_id and cache.is_locked(brand_id, b)),
+            report = run_self_check(scene, config, client, locked=lambda b: bool(cache and brand_id and cache.is_locked(brand_id, b)),
                                     label=name)
             info["self_check"] = report
             if cache and brand_id:                                # improved designs replace the cached ones
                 sizes = {b: digest["blocks"][b]["size"] for b in digest["blocks"]}
                 for b in report["fixed_blocks"]:
-                    cache.put_fixture(brand_id, b, scene["fixture_designs"][b], sizes[b], settings["model"], force=True)
+                    cache.put_fixture(brand_id, b, scene["fixture_designs"][b], sizes[b], config.model, force=True)
         except (ScreenshotError, AIError) as err:
             scene["warnings"].append(f"self-check skipped: {err}")
     return scene, info

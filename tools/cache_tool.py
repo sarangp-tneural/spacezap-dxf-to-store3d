@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-from store3d.ai import load_settings  # noqa: E402
+from store3d.config import Config  # noqa: E402
 from store3d.cache import DesignCache, slug, write_json  # noqa: E402
 
 
@@ -25,7 +25,7 @@ def main():
     ap.add_argument("block", nargs="?")
     ap.add_argument("--dir")
     a = ap.parse_args()
-    cache = DesignCache(a.dir or load_settings()["cache_dir"])
+    cache = DesignCache(a.dir or Config.from_env().cache_dir)
 
     if a.command == "list":
         for brand, entries in cache.list_fixtures(a.brand).items():

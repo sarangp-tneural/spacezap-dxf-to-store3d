@@ -11,17 +11,18 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from store3d.api import create_router  # noqa: E402
+from store3d.config import Config  # noqa: E402
 from test_cache import FakeClaude  # noqa: E402
 
 V = Path(__file__).resolve().parents[2] / "test_cases" / "vijay2_run-1.dxf"
 needs_dxf = pytest.mark.skipif(not V.exists(), reason="test DXFs are not in the repo")
 
 
-def make_client(tmp_path, fake=None, key=True):
-    settings = {"api_key": "k" if key else None, "model": "m" if key else None, "log_path": tmp_path / "ai.jsonl",
-                "cache_dir": tmp_path / "cache", "self_check": False}
+def make_client(tmp_path, fake=None, key=True, max_mb=20):
+    config = Config(api_key="k" if key else None, model="m" if key else None, log_path=tmp_path / "ai.jsonl",
+                    cache_dir=tmp_path / "cache", max_upload_mb=max_mb)
     app = FastAPI()
-    app.include_router(create_router(settings, client=fake if key else None, cache_dir=tmp_path / "cache"))
+    app.include_router(create_router(config, client=fake if key else None))
     return TestClient(app)
 
 
@@ -96,9 +97,8 @@ def test_unsupported_units_and_no_walls(tmp_path):
     assert r.status_code == 422 and r.json()["error"]["code"] == "no_walls"
 
 
-def test_too_large(tmp_path, monkeypatch):
-    monkeypatch.setenv("STORE3D_MAX_UPLOAD_MB", "0.001")
-    r = upload(make_client(tmp_path, FakeClaude()), data=b"x" * 5000)
+def test_too_large(tmp_path):
+    r = upload(make_client(tmp_path, FakeClaude(), max_mb=0.001), data=b"x" * 5000)
     assert r.status_code == 413 and r.json()["error"]["code"] == "too_large"
 
 
@@ -137,7 +137,7 @@ def test_stream_errors_use_normal_statuses_before_streaming(tmp_path):
 def test_regenerate_and_self_check_flags_are_accepted(tmp_path, monkeypatch):
     from store3d import selfcheck
     from test_selfcheck import PipelineClaude
-    monkeypatch.setattr(selfcheck, "take_screenshots", lambda scene: {"iso": b"png"})
+    monkeypatch.setattr(selfcheck, "take_screenshots", lambda scene, frontend_dir: {"iso": b"png"})
     fake = PipelineClaude()
     client = make_client(tmp_path, fake)
     r = upload(client, self_check="true")

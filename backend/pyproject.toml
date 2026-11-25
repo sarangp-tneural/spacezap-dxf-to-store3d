@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "store3d"
+version = "0.1.0"
+description = "Turn a store-plan DXF into a branded, interactive 3D store (scene.json + web viewer), with Claude designing the fixtures."
+requires-python = ">=3.11"
+dependencies = [
+  "ezdxf>=1.1",
+  "shapely>=2.0",
+  "pydantic>=2.0",
+  "anthropic>=0.40",
+  "python-dotenv>=1.0",
+  "fastapi>=0.110",
+  "python-multipart>=0.0.9",      # file uploads in the API
+]
+
+[project.optional-dependencies]
+server = ["uvicorn[standard]"]    # to run the web app
+selfcheck = ["playwright"]        # screenshots for the optional self-check
+dev = ["pytest", "httpx", "uvicorn[standard]", "playwright"]
+
+[tool.setuptools.packages.find]
+include = ["store3d*"]
+
+[tool.setuptools.package-data]
+store3d = ["parts_spec.md"]       # the parts vocabulary the Claude prompt is built from
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

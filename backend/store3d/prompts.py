@@ -6,8 +6,7 @@ the validator and the renderer all share one spec.
 import json
 from pathlib import Path
 
-# repo layout: <root>/docs/parts_spec.md and <root>/backend/store3d/prompts.py
-SPEC_PATH = Path(__file__).resolve().parents[2] / "docs" / "parts_spec.md"
+SPEC_PATH = Path(__file__).with_name("parts_spec.md")      # ships inside the package
 
 ROLES = ["wall", "partition", "column", "glass", "door", "outline", "zone", "fixture", "ignore"]
 

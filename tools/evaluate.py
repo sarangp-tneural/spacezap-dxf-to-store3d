@@ -22,7 +22,8 @@ from shapely.geometry import Polygon, box
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-from store3d.ai import design_store, load_settings, make_client  # noqa: E402
+from store3d.ai import design_store, make_client  # noqa: E402
+from store3d.config import Config  # noqa: E402
 from store3d.digest import dxf_to_digest  # noqa: E402
 from store3d.pipeline import dxf_to_scene  # noqa: E402
 
@@ -33,10 +34,10 @@ SHOTS = ROOT / "docs" / "poc_screens"
 
 # --------------------------------------------------------------------------- running
 
-def one_run(store, k, settings, client):
+def one_run(store, k, config, client):
     dxf = ROOT / "test_cases" / f"{store}.dxf"
     digest, _ = dxf_to_digest(dxf)
-    raw, info = design_store(digest, settings=settings, client=client, label=f"eval {store} r{k}")
+    raw, info = design_store(digest, config=config, client=client, label=f"eval {store} r{k}")
     scene, _ = dxf_to_scene(dxf, design=raw)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{store}_r{k}.design.json").write_text(json.dumps(raw, indent=1))
@@ -179,11 +180,11 @@ def main():
     ap.add_argument("--skip-screens", action="store_true")
     a = ap.parse_args()
 
-    settings = load_settings()
-    client = make_client(settings)
+    config = Config.from_env()
+    client = make_client(config)
     jobs = [(s, k) for s in a.stores for k in range(1, a.runs + 1)]
     with ThreadPoolExecutor(3) as pool:                       # a few calls at once; the API handles it
-        results = list(pool.map(lambda j: one_run(j[0], j[1], settings, client), jobs))
+        results = list(pool.map(lambda j: one_run(j[0], j[1], config, client), jobs))
     runs_by_store = {s: [r for r in results if r["store"] == s] for s in a.stores}
 
     metrics = {}

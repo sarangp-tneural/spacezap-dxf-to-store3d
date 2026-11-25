@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from store3d.cache import DesignCache, slug  # noqa: E402
+from store3d.config import Config  # noqa: E402
 from store3d.digest import dxf_to_digest  # noqa: E402
 from store3d.pipeline import dxf_to_scene  # noqa: E402
 from store3d.prompts import fixture_blocks  # noqa: E402
@@ -117,22 +118,22 @@ class FakeClaude:
 
 
 @pytest.fixture
-def settings(tmp_path):
-    return {"api_key": "k", "model": "test-model", "log_path": tmp_path / "ai.jsonl"}
+def config(tmp_path):
+    return Config(api_key="k", model="test-model", log_path=tmp_path / "ai.jsonl", cache_dir=tmp_path / "cache")
 
 
 def cached(cache, brand="acme"):
     return set(cache.list_fixtures(brand).get(brand, {}))
 
 
-def run(path, cache, fake, settings, **kw):
-    return dxf_to_scene(path, settings=settings, client=fake, cache=cache, **kw)
+def run(path, cache, fake, config, **kw):
+    return dxf_to_scene(path, config=config, client=fake, cache=cache, **kw)
 
 
 @needs_dxf
-def test_first_run_calls_claude_and_fills_the_cache(tmp_path, settings):
+def test_first_run_calls_claude_and_fills_the_cache(tmp_path, config):
     cache, fake = DesignCache(tmp_path / "c"), FakeClaude()
-    scene, info = run(V, cache, fake, settings)
+    scene, info = run(V, cache, fake, config)
     blocks = fixture_blocks(dxf_to_digest(V)[0])
     assert fake.global_calls == 1 and sorted(fake.asked) == sorted(blocks) and info["cached_blocks"] == []
     assert cached(cache) == set(blocks)
@@ -141,11 +142,11 @@ def test_first_run_calls_claude_and_fills_the_cache(tmp_path, settings):
 
 
 @needs_dxf
-def test_second_run_of_the_same_dxf_makes_zero_calls(tmp_path, settings):
+def test_second_run_of_the_same_dxf_makes_zero_calls(tmp_path, config):
     cache = DesignCache(tmp_path / "c")
-    first, _ = run(V, cache, FakeClaude(), settings)
+    first, _ = run(V, cache, FakeClaude(), config)
     fake = FakeClaude()
-    second, info = run(V, cache, fake, settings)
+    second, info = run(V, cache, fake, config)
     assert fake.calls == 0 and info["calls"] == 0 and info["input_tokens"] == 0
     assert second["fixture_designs"] == first["fixture_designs"]
     assert second["brand"] == first["brand"] and second["theme"] == first["theme"]
@@ -155,37 +156,37 @@ def test_second_run_of_the_same_dxf_makes_zero_calls(tmp_path, settings):
 
 
 @needs_dxf
-def test_a_new_store_only_sends_its_new_block_names(tmp_path, settings):
+def test_a_new_store_only_sends_its_new_block_names(tmp_path, config):
     cache = DesignCache(tmp_path / "c")
-    run(V, cache, FakeClaude(), settings)
+    run(V, cache, FakeClaude(), config)
     new = [b for b in fixture_blocks(dxf_to_digest(K)[0]) if b not in cached(cache)]
     fake = FakeClaude()
-    scene, info = run(K, cache, fake, settings)
+    scene, info = run(K, cache, fake, config)
     assert sorted(fake.asked) == sorted(new) and len(info["cached_blocks"]) > 0
     assert not any(d.get("fallback") for d in scene["fixture_designs"].values())
 
 
 @needs_dxf
-def test_known_brand_keeps_its_cached_theme(tmp_path, settings):
+def test_known_brand_keeps_its_cached_theme(tmp_path, config):
     cache = DesignCache(tmp_path / "c")
-    run(V, cache, FakeClaude(), settings)
+    run(V, cache, FakeClaude(), config)
     path = tmp_path / "c" / "brand_themes" / "acme.json"
     record = json.loads(path.read_text())
     record["theme"]["materials"]["wall"] = "#abcdef"            # a hand edit
     path.write_text(json.dumps(record))
-    scene, _ = run(K, cache, FakeClaude(), settings)
+    scene, _ = run(K, cache, FakeClaude(), config)
     assert scene["theme"]["materials"]["wall"] == "#abcdef"
 
 
 @needs_dxf
-def test_regenerate_asks_again_but_keeps_locked_designs(tmp_path, settings):
+def test_regenerate_asks_again_but_keeps_locked_designs(tmp_path, config):
     cache = DesignCache(tmp_path / "c")
-    run(V, cache, FakeClaude(), settings)
+    run(V, cache, FakeClaude(), config)
     blocks = fixture_blocks(dxf_to_digest(V)[0])
     cache.put_fixture("acme", blocks[0], {**BOX, "display_name": "Approved"}, dxf_to_digest(V)[0]["blocks"][blocks[0]]["size"], force=True)
     cache.set_locked("acme", blocks[0])
     fake = FakeClaude()
-    scene, info = run(V, cache, fake, settings, regenerate=True)
+    scene, info = run(V, cache, fake, config, regenerate=True)
     assert fake.global_calls == 1 and sorted(fake.asked) == sorted(blocks[1:])
     assert info["cached_blocks"] == [blocks[0]]
     assert cache.get_fixture("acme", blocks[1])["display_name"] == "New"        # overwritten
@@ -194,22 +195,22 @@ def test_regenerate_asks_again_but_keeps_locked_designs(tmp_path, settings):
 
 
 @needs_dxf
-def test_no_api_key_uses_the_cache_and_boxes_the_rest(tmp_path, settings):
+def test_no_api_key_uses_the_cache_and_boxes_the_rest(tmp_path, config):
     cache = DesignCache(tmp_path / "c")
-    run(V, cache, FakeClaude(), settings)
-    no_key = {"api_key": None, "model": None, "log_path": tmp_path / "ai.jsonl"}
-    scene, info = dxf_to_scene(K, settings=no_key, cache=cache)               # kbagh: some blocks not cached
+    run(V, cache, FakeClaude(), config)
+    no_key = Config(log_path=tmp_path / "ai.jsonl", cache_dir=tmp_path / "cache")
+    scene, info = dxf_to_scene(K, config=no_key, cache=cache)               # kbagh: some blocks not cached
     boxes = [k for k, d in scene["fixture_designs"].items() if d.get("fallback")]
     cached = [k for k, d in scene["fixture_designs"].items() if not d.get("fallback")]
     assert boxes and cached and info["calls"] == 0
     assert any("AI unavailable" in w for w in scene["warnings"])
     # and with an empty cache it still produces a scene
-    scene2, _ = dxf_to_scene(V, settings=no_key, cache=DesignCache(tmp_path / "empty"))
+    scene2, _ = dxf_to_scene(V, config=no_key, cache=DesignCache(tmp_path / "empty"))
     assert all(d.get("fallback") for d in scene2["fixture_designs"].values())
 
 
 @needs_dxf
-def test_no_cache_means_nothing_is_written(tmp_path, settings):
+def test_no_cache_means_nothing_is_written(tmp_path, config):
     fake = FakeClaude()
-    scene, info = dxf_to_scene(V, settings=settings, client=fake, cache=None)
+    scene, info = dxf_to_scene(V, config=config, client=fake, cache=None)
     assert fake.global_calls == 1 and not (tmp_path / "c").exists()

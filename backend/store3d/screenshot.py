@@ -10,8 +10,6 @@ import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
-
 # view -> wall mode. Low walls let the camera see into the store; the front view keeps them (shopfront).
 DEFAULT_VIEWS = {"iso": "low", "top": "low", "front": "full", "walk": "full"}
 CHROME_FLAGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
@@ -21,7 +19,7 @@ class ScreenshotError(Exception):
     pass
 
 
-def start_server(scene):
+def start_server(scene, frontend_dir):
     """Serve the frontend folder, plus /scene.json from memory. Returns (server, base_url)."""
     body = json.dumps(scene).encode()
 
@@ -39,19 +37,22 @@ def start_server(scene):
         def log_message(self, *args):
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(FRONTEND)))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(frontend_dir)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, f"http://127.0.0.1:{server.server_address[1]}"
 
 
-def take_screenshots(scene, views=None, size=(1200, 800), timeout_ms=90000):
-    """Returns {view: PNG bytes}. Raises ScreenshotError if the browser or the page fails."""
+def take_screenshots(scene, frontend_dir, views=None, size=(1200, 800), timeout_ms=90000):
+    """Returns {view: PNG bytes}. `frontend_dir` holds viewer.html and viewer/*.js (Config.frontend_dir).
+    Raises ScreenshotError if the viewer files, the browser or the page are not available."""
+    if not frontend_dir or not (Path(frontend_dir) / "viewer.html").is_file():
+        raise ScreenshotError("the viewer files were not found; set STORE3D_FRONTEND_DIR to the frontend folder")
     try:
         from playwright.sync_api import sync_playwright
     except ImportError as err:
         raise ScreenshotError(f"playwright is not installed: {err}")
     views = views or DEFAULT_VIEWS
-    server, base = start_server(scene)
+    server, base = start_server(scene, frontend_dir)
     shots = {}
     try:
         with sync_playwright() as p:

@@ -15,3 +15,8 @@ __MACOSX/
 *.dxf
 scenes/
 shots/
+
+# packaging
+*.egg-info/
+build/
+dist/

@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Store3D viewer only</title>
+<style>html, body, #stage { margin: 0; height: 100%; }</style>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<div id="stage"></div>
+<script type="module">
+  // Serve the repo root (python -m http.server) and open /examples/viewer_only.html. No backend needed.
+  import { StoreViewer } from '../frontend/viewer/StoreViewer.js';
+  const viewer = new StoreViewer(document.getElementById('stage'));
+  viewer.load(await (await fetch('sample.scene.json')).json());   // any scene.json made by dxf_to_scene()
+</script>

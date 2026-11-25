@@ -15,15 +15,14 @@ import json
 import os
 import queue
 import threading
-from functools import lru_cache
 
 from fastapi import APIRouter, File, Form, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from .ai import load_settings, make_client
+from .ai import AIError, make_client
 from .cache import DesignCache
-from .ai import AIError
+from .config import Config
 from .parse import DxfError, build_geometry, parse_dxf
 from .pipeline import dxf_to_scene
 
@@ -35,26 +34,23 @@ def error(status, code, message):
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
 
 
-def create_router(settings=None, client=None, cache_dir=None):
-    """Build the router. `settings`/`client`/`cache_dir` can be injected (tests); by default they come from .env."""
+def create_router(config=None, client=None):
+    """Build the router. Pass a Config (and, in tests, a fake Claude client); by default settings come from
+    Config.from_env(), read on each request so edits to .env apply without a restart."""
     router = APIRouter(prefix="/api")
 
-    @lru_cache(maxsize=1)
-    def default_settings():
-        return load_settings()
-
-    def get_settings():
-        return settings or default_settings()
+    def get_config():
+        return config or Config.from_env()
 
     def max_bytes():
-        return int(float(os.getenv("STORE3D_MAX_UPLOAD_MB", "20")) * 1024 * 1024)
+        return int(get_config().max_upload_mb * 1024 * 1024)
 
-    def get_client(s):
+    def get_client(cfg):
         """The Claude client, or None if there is no key (the pipeline then works from the cache)."""
         if client is not None:
             return client
         try:
-            return make_client(s)
+            return make_client(cfg)
         except AIError:
             return None
 
@@ -81,17 +77,15 @@ def create_router(settings=None, client=None, cache_dir=None):
         return data, name, text
 
     def run(data, name, brand_hint, guidelines_text, self_check, regenerate, progress=None):
-        s = get_settings()
-        cache = DesignCache(cache_dir or s["cache_dir"])
+        cfg = get_config()
         return dxf_to_scene(data, name=name, brand_hint=brand_hint or None, guidelines=guidelines_text,
-                            settings=s, client=get_client(s), cache=cache, regenerate=regenerate,
+                            config=cfg, client=get_client(cfg), cache=DesignCache(cfg.cache_dir), regenerate=regenerate,
                             self_check=self_check, progress=progress)
 
     @router.get("/health")
     def health():
-        s = get_settings()
-        return {"status": "ok", "ai_configured": bool(client or (s["api_key"] and s["model"])),
-                "self_check_default": bool(s.get("self_check"))}
+        cfg = get_config()
+        return {"status": "ok", "ai_configured": bool(client or cfg.ai_configured), "self_check_default": cfg.self_check}
 
     @router.post("/scene")
     async def make_scene(file: UploadFile = File(...), brand_hint: str = Form(""), guidelines: UploadFile = File(None),

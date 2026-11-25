@@ -72,15 +72,15 @@ def apply_fixes(scene, reply, locked=lambda block: False):
     return changed_blocks, changed_items, notes
 
 
-def self_check(scene, settings=None, client=None, locked=lambda block: False, max_rounds=MAX_ROUNDS, label=""):
+def self_check(scene, config=None, client=None, locked=lambda block: False, max_rounds=MAX_ROUNDS, label=""):
     """Review and improve `scene` in place. Returns a report dict (also stored as scene["self_check"]).
     Raises ScreenshotError / AIError if the browser or Claude is unavailable on the first round."""
     started = time.time()
     report = {"rounds": [], "fixed_blocks": [], "fixed_items": []}
     usages = []
     for n in range(1, max_rounds + 1):
-        shots = take_screenshots(scene)
-        reply, usage = ai.review_scene(shots, scene, settings, client, label, front_blocked(scene))
+        shots = take_screenshots(scene, config.frontend_dir)
+        reply, usage = ai.review_scene(shots, scene, config, client, label, front_blocked(scene))
         usages.append(usage)
         blocks, items, notes = apply_fixes(scene, reply, locked)
         report["rounds"].append({"round": n, "verdict": reply["verdict"], "problems": reply["problems"],

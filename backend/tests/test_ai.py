@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from store3d import ai  # noqa: E402
+from store3d.config import Config  # noqa: E402
 from store3d.prompts import fixture_blocks, fixtures_message, global_message, system_prompt  # noqa: E402
 
 GLOBAL = {
@@ -58,13 +59,13 @@ class FakeClaude:
 
 
 @pytest.fixture
-def settings(tmp_path):
-    return {"api_key": "k", "model": "test-model", "log_path": tmp_path / "ai.jsonl"}
+def config(tmp_path):
+    return Config(api_key="k", model="test-model", log_path=tmp_path / "ai.jsonl", cache_dir=tmp_path / "cache")
 
 
-def test_two_stage_design_is_complete_and_in_v3_shape(settings):
+def test_two_stage_design_is_complete_and_in_v3_shape(config):
     fake = FakeClaude()
-    design, info = ai.design_store(DIGEST, settings=settings, client=fake)
+    design, info = ai.design_store(DIGEST, config=config, client=fake)
     assert set(design["fixtures"]) == {f"B{i}" for i in range(10)}          # door block D is not designed
     assert info["calls"] == 3 and info["missing_blocks"] == [] and info["output_tokens"] == 60   # global + 6 + 4
     assert design["theme"]["sub_brand_colors"] == {"A": "#112233"}
@@ -72,43 +73,43 @@ def test_two_stage_design_is_complete_and_in_v3_shape(settings):
     assert design["assumptions"][0] == "global guess" and len(design["assumptions"]) == 3
 
 
-def test_each_fixture_call_requires_every_block_in_its_schema(settings):
+def test_each_fixture_call_requires_every_block_in_its_schema(config):
     fake = FakeClaude()
-    ai.design_store(DIGEST, settings=settings, client=fake)
+    ai.design_store(DIGEST, config=config, client=fake)
     chunk_calls = [c for c in fake.calls if "TASK FIXTURES" in c["messages"][0]["content"]]
     for c in chunk_calls:
         fmt = c["output_config"]["format"]["schema"]["properties"]["fixtures"]
         assert sorted(fmt["required"]) == sorted(fmt["properties"]) and 0 < len(fmt["required"]) <= ai.CHUNK_SIZE
 
 
-def test_bad_reply_is_retried_once(settings):
+def test_bad_reply_is_retried_once(config):
     fake = FakeClaude(flaky=True)
-    design, info = ai.design_store(DIGEST, settings=settings, client=fake)
+    design, info = ai.design_store(DIGEST, config=config, client=fake)
     assert len(design["fixtures"]) == 10 and info["missing_blocks"] == []
     assert len(fake.calls) == 5                                                # global once, each of 2 chunks twice
 
 
-def test_a_chunk_that_keeps_failing_is_reported_missing(settings):
+def test_a_chunk_that_keeps_failing_is_reported_missing(config):
     fake = FakeClaude(bad_blocks={"B7"})                                        # B7 sits in the second chunk
-    design, info = ai.design_store(DIGEST, settings=settings, client=fake)
+    design, info = ai.design_store(DIGEST, config=config, client=fake)
     assert set(info["missing_blocks"]) == {"B6", "B7", "B8", "B9"}
     assert set(design["fixtures"]) == {f"B{i}" for i in range(6)}
 
 
-def test_global_failure_raises(settings):
+def test_global_failure_raises(config):
     with pytest.raises(ai.AIError):
-        ai.design_store(DIGEST, settings=settings, client=FakeClaude(global_ok=False))
+        ai.design_store(DIGEST, config=config, client=FakeClaude(global_ok=False))
 
 
-def test_calls_are_logged(settings):
-    ai.design_store(DIGEST, settings=settings, client=FakeClaude(), label="t")
-    rows = [json.loads(line) for line in settings["log_path"].read_text().splitlines()]
+def test_calls_are_logged(config):
+    ai.design_store(DIGEST, config=config, client=FakeClaude(), label="t")
+    rows = [json.loads(line) for line in config.log_path.read_text().splitlines()]
     assert len(rows) == 3 and all(r["ok"] and r["label"] == "t" for r in rows)
 
 
 def test_missing_key_is_a_clean_error():
     with pytest.raises(ai.AIError):
-        ai.make_client({"api_key": None, "model": None})
+        ai.make_client(Config())
 
 
 def test_prompts():

@@ -1,0 +1,3591 @@
+{
+ "schema_version": 1,
+ "source": {
+  "file": "vijay2_run-1.dxf",
+  "units": "mm"
+ },
+ "store_type": "Jewellery retail store",
+ "brand": {
+  "id": "tanishq",
+  "name": "Tanishq",
+  "confidence": 0.55
+ },
+ "sub_brands": [
+  "EE",
+  "MINIMAL",
+  "CELEBRATION",
+  "ETHNIC SILVER",
+  "REGAL WEDDING"
+ ],
+ "size": [
+  11225,
+  16030
+ ],
+ "origin": [
+  4376,
+  4334
+ ],
+ "front_side": "-y",
+ "outline": [
+  [
+   11060,
+   0
+  ],
+  [
+   11060,
+   390
+  ],
+  [
+   11212,
+   390
+  ],
+  [
+   11215,
+   390
+  ],
+  [
+   11215,
+   3060
+  ],
+  [
+   10780,
+   3060
+  ],
+  [
+   10780,
+   3395
+  ],
+  [
+   11220,
+   3395
+  ],
+  [
+   11220,
+   6590
+  ],
+  [
+   10780,
+   6590
+  ],
+  [
+   10780,
+   6925
+  ],
+  [
+   11220,
+   6925
+  ],
+  [
+   11220,
+   10625
+  ],
+  [
+   10775,
+   10625
+  ],
+  [
+   10775,
+   10955
+  ],
+  [
+   11225,
+   10955
+  ],
+  [
+   11225,
+   11134
+  ],
+  [
+   9940,
+   11134
+  ],
+  [
+   9940,
+   14800
+  ],
+  [
+   8325,
+   14800
+  ],
+  [
+   8325,
+   16030
+  ],
+  [
+   7045,
+   16018
+  ],
+  [
+   7045,
+   15855
+  ],
+  [
+   6400,
+   15855
+  ],
+  [
+   6400,
+   16018
+  ],
+  [
+   6400,
+   16030
+  ],
+  [
+   980,
+   16030
+  ],
+  [
+   980,
+   15870
+  ],
+  [
+   355,
+   15870
+  ],
+  [
+   355,
+   10920
+  ],
+  [
+   1195,
+   10920
+  ],
+  [
+   1195,
+   10580
+  ],
+  [
+   0,
+   10580
+  ],
+  [
+   0,
+   6800
+  ],
+  [
+   2375,
+   6800
+  ],
+  [
+   2375,
+   0
+  ],
+  [
+   6695,
+   0
+  ],
+  [
+   6695,
+   520
+  ],
+  [
+   7030,
+   520
+  ],
+  [
+   7030,
+   0
+  ]
+ ],
+ "walls": [
+  {
+   "o": [
+    [
+     980,
+     16180
+    ],
+    [
+     6400,
+     16180
+    ],
+    [
+     6400,
+     16030
+    ],
+    [
+     980,
+     16030
+    ],
+    [
+     980,
+     16180
+    ]
+   ],
+   "h": []
+  },
+  {
+   "o": [
+    [
+     7990,
+     16030
+    ],
+    [
+     7990,
+     16180
+    ],
+    [
+     10910,
+     16180
+    ],
+    [
+     10910,
+     16030
+    ],
+    [
+     7990,
+     16030
+    ]
+   ],
+   "h": []
+  },
+  {
+   "o": [
+    [
+     11225,
+     15875
+    ],
+    [
+     11365,
+     15875
+    ],
+    [
+     11365,
+     10955
+    ],
+    [
+     11225,
+     10955
+    ],
+    [
+     11225,
+     15875
+    ]
+   ],
+   "h": []
+  },
+  {
+   "o": [
+    [
+     11220,
+     10625
+    ],
+    [
+     11365,
+     10625
+    ],
+    [
+     11365,
+     6925
+    ],
+    [
+     11220,
+     6925
+    ],
+    [
+     11220,
+     10625
+    ]
+   ],
+   "h": []
+  },
+  {
+   "o": [
+    [
+     11220,
+     6590
+    ],
+    [
+     11365,
+     6590
+    ],
+    [
+     11365,
+     3395
+    ],
+    [
+     11220,
+     3395
+    ],
+    [
+     11220,
+     6590
+    ]
+   ],
+   "h": []
+  },
+  {
+   "o": [
+    [
+     11215,
+     3060
+    ],
+    [
+     11365,
+     3060
+    ],
+    [
+     11365,
+     390
+    ],
+    [
+     11215,
+     390
+    ],
+    [
+     11215,
+     3060
+    ]
+   ],
+   "h": []
+  },
+  {
+   "o": [
+    [
+     11235,
+     -50
+    ],
+    [
+     11385,
+     -50
+    ],
+    [
+     11385,
+     -1260
+    ],
+    [
+     11235,
+     -1260
+    ],
+    [
+     11235,
+     -50
+    ]
+   ],
+   "h": []
+  },
+  {
+   "o": [
+    [
+     205,
+     15870
+    ],
+    [
+     355,
+     15870
+    ],
+    [
+     355,
+     10920
+    ],
+    [
+     205,
+     10920
+    ],
+    [
+     205,
+     15870
+    ]
+   ],
+   "h": []
+  },
+  {
+   "o": [
+    [
+     -150,
+     6800
+    ],
+    [
+     2235,
+     6800
+    ],
+    [
+     2235,
+     6650
+    ],
+    [
+     -150,
+     6650
+    ],
+    [
+     -150,
+     6800
+    ]
+   ],
+   "h": []
+  },
+  {
+   "o": [
+    [
+     2235,
+     6800
+    ],
+    [
+     2375,
+     6800
+    ],
+    [
+     2375,
+     -1395
+    ],
+    [
+     2235,
+     -1395
+    ],
+    [
+     2235,
+     6800
+    ]
+   ],
+   "h": []
+  },
+  {
+   "o": [
+    [
+     -150,
+     10580
+    ],
+    [
+     0,
+     10580
+    ],
+    [
+     0,
+     6800
+    ],
+    [
+     -150,
+     6800
+    ],
+    [
+     -150,
+     10580
+    ]
+   ],
+   "h": []
+  }
+ ],
+ "glass": [
+  [
+   2375,
+   11060
+  ]
+ ],
+ "doors": [
+  {
+   "id": "e151",
+   "block": "doors_d_1500",
+   "b": [
+    4874,
+    0,
+    6375,
+    790
+   ],
+   "w": 1501,
+   "rot": 0,
+   "main": true
+  },
+  {
+   "id": "e152",
+   "block": "door_s_750",
+   "b": [
+    908,
+    14217,
+    1659,
+    14973
+   ],
+   "w": 756,
+   "rot": 0,
+   "main": false
+  }
+ ],
+ "columns": [
+  [
+   -150,
+   10580,
+   1195,
+   10920
+  ],
+  [
+   205,
+   15870,
+   980,
+   16180
+  ],
+  [
+   6400,
+   15855,
+   7045,
+   16180
+  ],
+  [
+   10910,
+   15875,
+   11365,
+   16180
+  ],
+  [
+   10775,
+   10625,
+   11365,
+   10955
+  ],
+  [
+   10780,
+   6590,
+   11365,
+   6925
+  ],
+  [
+   10780,
+   3060,
+   11365,
+   3395
+  ],
+  [
+   11060,
+   -50,
+   11365,
+   390
+  ],
+  [
+   6695,
+   -40,
+   7030,
+   520
+  ]
+ ],
+ "partitions": [
+  [
+   10700,
+   390,
+   10762,
+   11134
+  ],
+  [
+   10700,
+   390,
+   11215,
+   452
+  ],
+  [
+   1659,
+   14217,
+   9939,
+   14292
+  ],
+  [
+   355,
+   14217,
+   908,
+   14292
+  ],
+  [
+   3019,
+   13749,
+   3889,
+   13811
+  ],
+  [
+   10110,
+   3640,
+   10172,
+   4040
+  ],
+  [
+   10110,
+   3978,
+   10700,
+   4040
+  ],
+  [
+   10110,
+   3640,
+   10700,
+   3702
+  ],
+  [
+   10110,
+   6190,
+   10172,
+   6927
+  ],
+  [
+   10110,
+   6865,
+   10700,
+   6927
+  ],
+  [
+   10110,
+   6190,
+   10700,
+   6252
+  ],
+  [
+   10197,
+   11047,
+   10259,
+   11134
+  ],
+  [
+   10197,
+   11047,
+   10700,
+   11109
+  ],
+  [
+   761,
+   10920,
+   823,
+   11022
+  ],
+  [
+   441,
+   7102,
+   1049,
+   7164
+  ],
+  [
+   503,
+   7040,
+   565,
+   7777
+  ],
+  [
+   987,
+   6800,
+   1049,
+   7102
+  ],
+  [
+   0,
+   7715,
+   503,
+   7777
+  ],
+  [
+   0,
+   6800,
+   50,
+   6850
+  ],
+  [
+   999,
+   6800,
+   1049,
+   6850
+  ],
+  [
+   0,
+   7727,
+   50,
+   7777
+  ],
+  [
+   9349,
+   13712,
+   9498,
+   13774
+  ],
+  [
+   9436,
+   13623,
+   9498,
+   13774
+  ],
+  [
+   9349,
+   13712,
+   9411,
+   14217
+  ],
+  [
+   9436,
+   13623,
+   9939,
+   13685
+  ],
+  [
+   9889,
+   14167,
+   9939,
+   14217
+  ],
+  [
+   9349,
+   14167,
+   9399,
+   14217
+  ],
+  [
+   9889,
+   13623,
+   9939,
+   13673
+  ]
+ ],
+ "zones": {
+  "main": {
+   "b": [
+    0,
+    0,
+    11225,
+    16030
+   ],
+   "label": "Main floor",
+   "floor": "#d9d2c5"
+  },
+  "boh_outline": {
+   "b": [
+    355,
+    14293,
+    9940,
+    16030
+   ],
+   "poly": [
+    [
+     355,
+     15870
+    ],
+    [
+     980,
+     15870
+    ],
+    [
+     980,
+     15870
+    ],
+    [
+     980,
+     15870
+    ],
+    [
+     980,
+     15870
+    ],
+    [
+     980,
+     15870
+    ],
+    [
+     980,
+     16030
+    ],
+    [
+     6400,
+     16030
+    ],
+    [
+     6400,
+     15855
+    ],
+    [
+     6400,
+     15855
+    ],
+    [
+     6400,
+     15855
+    ],
+    [
+     6400,
+     15855
+    ],
+    [
+     7045,
+     15855
+    ],
+    [
+     7045,
+     15855
+    ],
+    [
+     7045,
+     15855
+    ],
+    [
+     7045,
+     15855
+    ],
+    [
+     7045,
+     15855
+    ],
+    [
+     7045,
+     16018
+    ],
+    [
+     8325,
+     16030
+    ],
+    [
+     8325,
+     14800
+    ],
+    [
+     8325,
+     14800
+    ],
+    [
+     8325,
+     14800
+    ],
+    [
+     8325,
+     14800
+    ],
+    [
+     9940,
+     14800
+    ],
+    [
+     9940,
+     14293
+    ],
+    [
+     355,
+     14293
+    ]
+   ],
+   "label": "Back of house",
+   "floor": "#bfb8ab"
+  }
+ },
+ "items": [
+  {
+   "id": "e41",
+   "block": "spinner",
+   "b": [
+    10130,
+    390,
+    10625,
+    885
+   ],
+   "f": "-x",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 90,
+   "mirror": false
+  },
+  {
+   "id": "e42",
+   "block": "spinner",
+   "b": [
+    10130,
+    1040,
+    10625,
+    1535
+   ],
+   "f": "-x",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 90,
+   "mirror": false
+  },
+  {
+   "id": "e43",
+   "block": "spinner",
+   "b": [
+    10130,
+    1690,
+    10625,
+    2185
+   ],
+   "f": "-x",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 90,
+   "mirror": false
+  },
+  {
+   "id": "e44",
+   "block": "spinner",
+   "b": [
+    10130,
+    2340,
+    10625,
+    2835
+   ],
+   "f": "-x",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 90,
+   "mirror": false
+  },
+  {
+   "id": "e45",
+   "block": "spinner",
+   "b": [
+    10130,
+    2990,
+    10625,
+    3485
+   ],
+   "f": "-x",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 90,
+   "mirror": false
+  },
+  {
+   "id": "e46",
+   "block": "MIRROR",
+   "b": [
+    10248,
+    6927,
+    10700,
+    7777
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "6.VM",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e47",
+   "block": "CB1",
+   "b": [
+    10197,
+    7797,
+    10700,
+    11047
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "3. CELEBRATION",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e48",
+   "block": "ES2",
+   "b": [
+    9436,
+    11223,
+    9939,
+    13623
+   ],
+   "f": "-x",
+   "z": "main",
+   "layer": "4. ETHNIC SILVER",
+   "rot": 90,
+   "mirror": false
+  },
+  {
+   "id": "e49",
+   "block": "rr",
+   "b": [
+    355,
+    12297,
+    823,
+    13647
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "5. REGAL WEDDING",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e50",
+   "block": "rr",
+   "b": [
+    355,
+    11022,
+    823,
+    12372
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "5. REGAL WEDDING",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e51",
+   "block": "CB2",
+   "b": [
+    0,
+    7777,
+    503,
+    10177
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "3. CELEBRATION",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e52",
+   "block": "LITV",
+   "b": [
+    1049,
+    6800,
+    1899,
+    7102
+   ],
+   "f": "+y",
+   "z": "main",
+   "layer": "6.VM",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e53",
+   "block": "92.52",
+   "b": [
+    2375,
+    6400,
+    2675,
+    6800
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "2. MINIMAL",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e54",
+   "block": "92.5m1",
+   "b": [
+    2375,
+    4580,
+    2948,
+    6380
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "2. MINIMAL",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e55",
+   "block": "92.52",
+   "b": [
+    2375,
+    4160,
+    2675,
+    4560
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "2. MINIMAL",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e56",
+   "block": "EE 3",
+   "b": [
+    2375,
+    2940,
+    2825,
+    4140
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 270,
+   "mirror": false
+  },
+  {
+   "id": "e57",
+   "block": "EE 3",
+   "b": [
+    2375,
+    1720,
+    2825,
+    2920
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 270,
+   "mirror": false
+  },
+  {
+   "id": "e58",
+   "block": "EE 3",
+   "b": [
+    2375,
+    500,
+    2825,
+    1700
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 270,
+   "mirror": false
+  },
+  {
+   "id": "e59",
+   "block": "rr",
+   "b": [
+    1669,
+    13749,
+    3019,
+    14217
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "5. REGAL WEDDING",
+   "rot": 270,
+   "mirror": false
+  },
+  {
+   "id": "e60",
+   "block": "partition_mirror",
+   "b": [
+    3064,
+    13599,
+    3844,
+    13749
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "6.VM",
+   "rot": 270,
+   "mirror": false
+  },
+  {
+   "id": "e61",
+   "block": "ES4",
+   "b": [
+    3909,
+    13712,
+    5709,
+    14217
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "4. ETHNIC SILVER",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e62",
+   "block": "ES4",
+   "b": [
+    5729,
+    13712,
+    7529,
+    14217
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "4. ETHNIC SILVER",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e63",
+   "block": "ES4",
+   "b": [
+    7549,
+    13712,
+    9349,
+    14217
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "4. ETHNIC SILVER",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e64",
+   "block": "boh_table",
+   "b": [
+    1659,
+    14292,
+    2859,
+    15092
+   ],
+   "f": "+y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e65",
+   "block": "UPS",
+   "b": [
+    355,
+    14292,
+    855,
+    15092
+   ],
+   "f": "+x",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 270,
+   "mirror": false
+  },
+  {
+   "id": "e66",
+   "block": "storage_rack",
+   "b": [
+    2859,
+    14292,
+    3759,
+    14692
+   ],
+   "f": "+y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e67",
+   "block": "storage_rack",
+   "b": [
+    3759,
+    14292,
+    4659,
+    14692
+   ],
+   "f": "+y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e68",
+   "block": "storage_rack",
+   "b": [
+    4659,
+    14292,
+    5559,
+    14692
+   ],
+   "f": "+y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e69",
+   "block": "storage_rack",
+   "b": [
+    5559,
+    14292,
+    6459,
+    14692
+   ],
+   "f": "+y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e70",
+   "block": "storage_rack",
+   "b": [
+    6459,
+    14292,
+    7359,
+    14692
+   ],
+   "f": "+y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e71",
+   "block": "storage_rack",
+   "b": [
+    7359,
+    14292,
+    8259,
+    14692
+   ],
+   "f": "+y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e72",
+   "block": "storage_rack",
+   "b": [
+    5100,
+    15630,
+    6000,
+    16030
+   ],
+   "f": "-y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e73",
+   "block": "storage_rack",
+   "b": [
+    4200,
+    15630,
+    5100,
+    16030
+   ],
+   "f": "-y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e74",
+   "block": "storage_rack",
+   "b": [
+    3300,
+    15630,
+    4200,
+    16030
+   ],
+   "f": "-y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e75",
+   "block": "storage_rack",
+   "b": [
+    2400,
+    15630,
+    3300,
+    16030
+   ],
+   "f": "-y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e76",
+   "block": "storage_rack",
+   "b": [
+    1500,
+    15630,
+    2400,
+    16030
+   ],
+   "f": "-y",
+   "z": "boh_outline",
+   "layer": "BOH",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e77",
+   "block": "POS_BACK",
+   "b": [
+    10110,
+    4040,
+    10700,
+    6190
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "5.POS",
+   "rot": 270,
+   "mirror": false
+  },
+  {
+   "id": "e78",
+   "block": "CASH_COUNTER",
+   "b": [
+    8685,
+    4515,
+    9410,
+    5715
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "5.POS",
+   "rot": 270,
+   "mirror": false
+  },
+  {
+   "id": "e79",
+   "block": "POS_GIFT",
+   "b": [
+    8685,
+    4065,
+    9410,
+    4515
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "5.POS",
+   "rot": 270,
+   "mirror": false
+  },
+  {
+   "id": "e80",
+   "block": "IMPULSE",
+   "b": [
+    8685,
+    5715,
+    9035,
+    6215
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "5.POS",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e81",
+   "block": "EE HOTSPOT TABLE",
+   "b": [
+    5025,
+    2000,
+    5925,
+    2450
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e82",
+   "block": "EE 2",
+   "b": [
+    4875,
+    2450,
+    5475,
+    3650
+   ],
+   "f": "-x",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 90,
+   "mirror": false
+  },
+  {
+   "id": "e83",
+   "block": "EE 2",
+   "b": [
+    5475,
+    2450,
+    6075,
+    3650
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 270,
+   "mirror": false
+  },
+  {
+   "id": "e84",
+   "block": "M3",
+   "b": [
+    3892,
+    4800,
+    4492,
+    5700
+   ],
+   "f": "+y",
+   "z": "main",
+   "layer": "2. MINIMAL",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e85",
+   "block": "M3",
+   "b": [
+    3892,
+    5700,
+    4492,
+    6600
+   ],
+   "f": "+y",
+   "z": "main",
+   "layer": "2. MINIMAL",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e86",
+   "block": "CB6",
+   "b": [
+    3257,
+    7999,
+    4092,
+    9849
+   ],
+   "f": "+y",
+   "z": "main",
+   "layer": "3. CELEBRATION",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e87",
+   "block": "CB6",
+   "b": [
+    5596,
+    5564,
+    7446,
+    6399
+   ],
+   "f": "-x",
+   "z": "main",
+   "layer": "3. CELEBRATION",
+   "rot": 90,
+   "mirror": false
+  },
+  {
+   "id": "e88",
+   "block": "CB 3",
+   "b": [
+    8146,
+    9150,
+    9196,
+    10350
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "3. CELEBRATION",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e89",
+   "block": "CB 3",
+   "b": [
+    8146,
+    7950,
+    9196,
+    9150
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "3. CELEBRATION",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e90",
+   "block": "CB4",
+   "b": [
+    5407,
+    7532,
+    7242,
+    8500
+   ],
+   "f": "-x",
+   "z": "main",
+   "layer": "3. CELEBRATION",
+   "rot": 90,
+   "mirror": false
+  },
+  {
+   "id": "e91",
+   "block": "CB4",
+   "b": [
+    5407,
+    9780,
+    7242,
+    10749
+   ],
+   "f": "+x",
+   "z": "main",
+   "layer": "3. CELEBRATION",
+   "rot": 270,
+   "mirror": false
+  },
+  {
+   "id": "e92",
+   "block": "EE 2",
+   "b": [
+    7096,
+    1800,
+    8296,
+    2400
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e93",
+   "block": "EE 2",
+   "b": [
+    7096,
+    2400,
+    8296,
+    3000
+   ],
+   "f": "+y",
+   "z": "main",
+   "layer": "1. EE",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e94",
+   "block": "RW2",
+   "b": [
+    1842,
+    10899,
+    2892,
+    11799
+   ],
+   "f": "+y",
+   "z": "main",
+   "layer": "5. REGAL WEDDING",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e95",
+   "block": "RW2",
+   "b": [
+    1842,
+    11799,
+    2892,
+    12699
+   ],
+   "f": "+y",
+   "z": "main",
+   "layer": "5. REGAL WEDDING",
+   "rot": 0,
+   "mirror": false
+  },
+  {
+   "id": "e96",
+   "block": "ES3",
+   "b": [
+    7396,
+    11700,
+    8296,
+    12750
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "4. ETHNIC SILVER",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e97",
+   "block": "ES3",
+   "b": [
+    6496,
+    11700,
+    7396,
+    12750
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "4. ETHNIC SILVER",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e98",
+   "block": "ES3",
+   "b": [
+    5596,
+    11700,
+    6496,
+    12750
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "4. ETHNIC SILVER",
+   "rot": 180,
+   "mirror": false
+  },
+  {
+   "id": "e99",
+   "block": "CB VANITY",
+   "b": [
+    1542,
+    8919,
+    2292,
+    9849
+   ],
+   "f": "-y",
+   "z": "main",
+   "layer": "6.VM",
+   "rot": 180,
+   "mirror": false
+  }
+ ],
+ "fixture_designs": {
+  "92.52": {
+   "display_name": "Minimal display plinth",
+   "sub_brand": "MINIMAL",
+   "height_mm": 1100.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      900.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      900.0,
+      940.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      0.05,
+      0.95
+     ],
+     "z": [
+      940.0,
+      1100.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "92.5m1": {
+   "display_name": "Minimal wall showcase",
+   "sub_brand": "MINIMAL",
+   "height_mm": 2200.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      0.12
+     ],
+     "z": [
+      100.0,
+      2200.0
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "glass",
+     "u": [
+      0.03,
+      0.97
+     ],
+     "v": [
+      0.12,
+      0.95
+     ],
+     "z": [
+      600.0,
+      1800.0
+     ],
+     "step_mm": 300.0
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.1,
+      0.9
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      1950.0,
+      2150.0
+     ],
+     "text": "MINIMAL"
+    }
+   ],
+   "fallback": false
+  },
+  "CASH_COUNTER": {
+   "display_name": "Cash counter",
+   "sub_brand": null,
+   "height_mm": 1300.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      1000.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      1000.0,
+      1060.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.6,
+      0.9
+     ],
+     "v": [
+      0.2,
+      0.5
+     ],
+     "z": [
+      1060.0,
+      1300.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "CB 3": {
+   "display_name": "Celebration island",
+   "sub_brand": "CELEBRATION",
+   "height_mm": 1300.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0.03,
+      0.97
+     ],
+     "v": [
+      0.03,
+      0.97
+     ],
+     "z": [
+      100.0,
+      900.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      900.0,
+      960.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      0.05,
+      0.95
+     ],
+     "z": [
+      960.0,
+      1300.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "CB VANITY": {
+   "display_name": "Vanity mirror station",
+   "sub_brand": null,
+   "height_mm": 1800.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      750.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      750.0,
+      800.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "mirror",
+     "u": [
+      0.1,
+      0.9
+     ],
+     "v": [
+      0.0,
+      0.05
+     ],
+     "z": [
+      900.0,
+      1800.0
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "material": "dark",
+     "u": [
+      0.5
+     ],
+     "v": [
+      0.6
+     ],
+     "z": [
+      0.0,
+      1800.0
+     ],
+     "r_mm": 170.0
+    }
+   ],
+   "fallback": false
+  },
+  "CB1": {
+   "display_name": "Celebration",
+   "sub_brand": "CELEBRATION",
+   "height_mm": 2400.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "CB2": {
+   "display_name": "Celebration",
+   "sub_brand": "CELEBRATION",
+   "height_mm": 2400.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "CB4": {
+   "display_name": "Celebration island display",
+   "sub_brand": "CELEBRATION",
+   "height_mm": 1400.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0.03,
+      0.97
+     ],
+     "v": [
+      0.03,
+      0.97
+     ],
+     "z": [
+      100.0,
+      800.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.03,
+      0.97
+     ],
+     "v": [
+      0.03,
+      0.97
+     ],
+     "z": [
+      800.0,
+      1200.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      1200.0,
+      1260.0
+     ]
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.15,
+      0.85
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      300.0,
+      600.0
+     ],
+     "text": "CELEBRATION"
+    }
+   ],
+   "fallback": false
+  },
+  "CB6": {
+   "display_name": "Celebration wall unit",
+   "sub_brand": "CELEBRATION",
+   "height_mm": 2400.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      0.1
+     ],
+     "z": [
+      0.0,
+      2400.0
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "glass",
+     "u": [
+      0.03,
+      0.97
+     ],
+     "v": [
+      0.1,
+      0.9
+     ],
+     "z": [
+      500.0,
+      1900.0
+     ],
+     "step_mm": 350.0
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.1,
+      1.0
+     ],
+     "z": [
+      100.0,
+      450.0
+     ]
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.1,
+      0.9
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      2050.0,
+      2350.0
+     ],
+     "text": "CELEBRATION"
+    }
+   ],
+   "fallback": false
+  },
+  "EE 2": {
+   "display_name": "EE display unit",
+   "sub_brand": "EE",
+   "height_mm": 1500.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      100.0,
+      900.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.05,
+      0.95
+     ],
+     "z": [
+      900.0,
+      1100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      0.1
+     ],
+     "z": [
+      1100.0,
+      1500.0
+     ]
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.1,
+      0.9
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      300.0,
+      700.0
+     ],
+     "text": "EE"
+    }
+   ],
+   "fallback": false
+  },
+  "EE 3": {
+   "display_name": "EE wall display unit",
+   "sub_brand": "EE",
+   "height_mm": 1800.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      0.15
+     ],
+     "z": [
+      100.0,
+      1800.0
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "glass",
+     "u": [
+      0.03,
+      0.97
+     ],
+     "v": [
+      0.15,
+      0.95
+     ],
+     "z": [
+      500.0,
+      1500.0
+     ],
+     "step_mm": 250.0
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.1,
+      0.9
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      1550.0,
+      1750.0
+     ],
+     "text": "EE"
+    }
+   ],
+   "fallback": false
+  },
+  "EE HOTSPOT TABLE": {
+   "display_name": "EE hotspot table",
+   "sub_brand": "EE",
+   "height_mm": 900.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      0.1,
+      0.9
+     ],
+     "z": [
+      0.0,
+      80.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      0.1,
+      0.9
+     ],
+     "z": [
+      80.0,
+      760.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      760.0,
+      800.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.1,
+      0.9
+     ],
+     "v": [
+      0.2,
+      0.8
+     ],
+     "z": [
+      800.0,
+      900.0
+     ]
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.2,
+      0.8
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      300.0,
+      600.0
+     ],
+     "text": "EE"
+    }
+   ],
+   "fallback": false
+  },
+  "ES2": {
+   "display_name": "Ethnic Silver",
+   "sub_brand": "ETHNIC SILVER",
+   "height_mm": 2400.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "ES3": {
+   "display_name": "Ethnic Silver island unit",
+   "sub_brand": "ETHNIC SILVER",
+   "height_mm": 1300.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.03,
+      0.97
+     ],
+     "v": [
+      0.03,
+      0.97
+     ],
+     "z": [
+      100.0,
+      850.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.03,
+      0.97
+     ],
+     "v": [
+      0.03,
+      0.97
+     ],
+     "z": [
+      850.0,
+      1200.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "steel",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      1200.0,
+      1260.0
+     ]
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.15,
+      0.85
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      300.0,
+      600.0
+     ],
+     "text": "ETHNIC SILVER"
+    }
+   ],
+   "fallback": false
+  },
+  "ES4": {
+   "display_name": "Ethnic Silver showcase",
+   "sub_brand": "ETHNIC SILVER",
+   "height_mm": 1900.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      150.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      150.0,
+      900.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.05,
+      0.95
+     ],
+     "z": [
+      900.0,
+      1500.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      1500.0,
+      1560.0
+     ]
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.1,
+      0.9
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      1600.0,
+      1880.0
+     ],
+     "text": "ETHNIC SILVER"
+    }
+   ],
+   "fallback": false
+  },
+  "IMPULSE": {
+   "display_name": "Impulse display stand",
+   "sub_brand": null,
+   "height_mm": 1200.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      0.05,
+      0.95
+     ],
+     "z": [
+      100.0,
+      900.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      0.05,
+      0.95
+     ],
+     "z": [
+      900.0,
+      1100.0
+     ]
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      1100.0,
+      1200.0
+     ],
+     "text": "IMPULSE"
+    }
+   ],
+   "fallback": false
+  },
+  "LITV": {
+   "display_name": "Lit TV / VM display",
+   "sub_brand": null,
+   "height_mm": 2000.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      0.3
+     ],
+     "z": [
+      100.0,
+      2000.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "light",
+     "u": [
+      0.04,
+      0.96
+     ],
+     "v": [
+      0.3,
+      0.4
+     ],
+     "z": [
+      500.0,
+      1800.0
+     ]
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.1,
+      0.9
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      1850.0,
+      1980.0
+     ],
+     "text": "TANISHQ"
+    }
+   ],
+   "fallback": false
+  },
+  "M3": {
+   "display_name": "Minimal display table",
+   "sub_brand": "MINIMAL",
+   "height_mm": 1000.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      0.05,
+      0.95
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      0.05,
+      0.95
+     ],
+     "z": [
+      100.0,
+      850.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      850.0,
+      900.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.1,
+      0.9
+     ],
+     "v": [
+      0.1,
+      0.9
+     ],
+     "z": [
+      900.0,
+      1000.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "MIRROR": {
+   "display_name": "Mirror",
+   "sub_brand": null,
+   "height_mm": 1000.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      60.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "POS_BACK": {
+   "display_name": "POS back counter",
+   "sub_brand": null,
+   "height_mm": 2200.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      0.15
+     ],
+     "z": [
+      0.0,
+      2200.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.15,
+      1.0
+     ],
+     "z": [
+      100.0,
+      850.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.15,
+      1.0
+     ],
+     "z": [
+      850.0,
+      900.0
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "glass",
+     "u": [
+      0.03,
+      0.97
+     ],
+     "v": [
+      0.15,
+      0.6
+     ],
+     "z": [
+      1200.0,
+      2000.0
+     ],
+     "step_mm": 400.0
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.3,
+      0.7
+     ],
+     "v": [
+      0.15,
+      0.15
+     ],
+     "z": [
+      2050.0,
+      2200.0
+     ],
+     "text": "TANISHQ"
+    }
+   ],
+   "fallback": false
+  },
+  "POS_GIFT": {
+   "display_name": "Gift packing counter",
+   "sub_brand": null,
+   "height_mm": 1060.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      1000.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      1000.0,
+      1060.0
+     ]
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.1,
+      0.9
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      400.0,
+      800.0
+     ],
+     "text": "GIFTING"
+    }
+   ],
+   "fallback": false
+  },
+  "RW2": {
+   "display_name": "Regal Wedding display table",
+   "sub_brand": "REGAL WEDDING",
+   "height_mm": 1100.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "brand",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.02,
+      0.98
+     ],
+     "z": [
+      100.0,
+      850.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "glass",
+     "u": [
+      0.02,
+      0.98
+     ],
+     "v": [
+      0.02,
+      0.98
+     ],
+     "z": [
+      850.0,
+      1050.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      1050.0,
+      1100.0
+     ]
+    },
+    {
+     "shape": "text_panel",
+     "material": "brand",
+     "u": [
+      0.2,
+      0.8
+     ],
+     "v": [
+      1.0,
+      1.0
+     ],
+     "z": [
+      300.0,
+      600.0
+     ],
+     "text": "REGAL WEDDING"
+    }
+   ],
+   "fallback": false
+  },
+  "UPS": {
+   "display_name": "UPS power backup",
+   "sub_brand": null,
+   "height_mm": 600.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      600.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "light",
+     "u": [
+      0.1,
+      0.25
+     ],
+     "v": [
+      0.95,
+      1.0
+     ],
+     "z": [
+      480.0,
+      520.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "white",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      40.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "boh_table": {
+   "display_name": "Back-of-house table",
+   "sub_brand": null,
+   "height_mm": 760.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "wood",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      720.0,
+      760.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "steel",
+     "u": [
+      0.03,
+      0.07
+     ],
+     "v": [
+      0.05,
+      0.12
+     ],
+     "z": [
+      0.0,
+      720.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "steel",
+     "u": [
+      0.93,
+      0.97
+     ],
+     "v": [
+      0.05,
+      0.12
+     ],
+     "z": [
+      0.0,
+      720.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "steel",
+     "u": [
+      0.03,
+      0.07
+     ],
+     "v": [
+      0.88,
+      0.95
+     ],
+     "z": [
+      0.0,
+      720.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "steel",
+     "u": [
+      0.93,
+      0.97
+     ],
+     "v": [
+      0.88,
+      0.95
+     ],
+     "z": [
+      0.0,
+      720.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "partition_mirror": {
+   "display_name": "Partition mirror",
+   "sub_brand": null,
+   "height_mm": 1800.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      80.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      80.0,
+      1800.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "mirror",
+     "u": [
+      0.05,
+      0.95
+     ],
+     "v": [
+      0.9,
+      1.0
+     ],
+     "z": [
+      300.0,
+      1700.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "rr": {
+   "display_name": "Regal Wedding",
+   "sub_brand": "REGAL WEDDING",
+   "height_mm": 2400.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "dark",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      100.0
+     ]
+    }
+   ],
+   "fallback": false
+  },
+  "spinner": {
+   "display_name": "EE spinner display",
+   "sub_brand": "EE",
+   "height_mm": 1600.0,
+   "parts": [
+    {
+     "shape": "cylinder",
+     "material": "dark",
+     "u": [
+      0.5
+     ],
+     "v": [
+      0.5
+     ],
+     "z": [
+      0.0,
+      1600.0
+     ],
+     "r_mm": 240.0
+    }
+   ],
+   "fallback": false
+  },
+  "storage_rack": {
+   "display_name": "Storage rack",
+   "sub_brand": null,
+   "height_mm": 2000.0,
+   "parts": [
+    {
+     "shape": "box",
+     "material": "steel",
+     "u": [
+      0.0,
+      0.03
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      2000.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "steel",
+     "u": [
+      0.97,
+      1.0
+     ],
+     "v": [
+      0.0,
+      1.0
+     ],
+     "z": [
+      0.0,
+      2000.0
+     ]
+    },
+    {
+     "shape": "box",
+     "material": "steel",
+     "u": [
+      0.0,
+      1.0
+     ],
+     "v": [
+      0.0,
+      0.03
+     ],
+     "z": [
+      0.0,
+      2000.0
+     ]
+    },
+    {
+     "shape": "shelves",
+     "material": "steel",
+     "u": [
+      0.03,
+      0.97
+     ],
+     "v": [
+      0.03,
+      1.0
+     ],
+     "z": [
+      200.0,
+      1900.0
+     ],
+     "step_mm": 425.0
+    }
+   ],
+   "fallback": false
+  }
+ },
+ "theme": {
+  "sub_brand_colors": {
+   "EE": "#2a6f97",
+   "MINIMAL": "#b8b8b8",
+   "CELEBRATION": "#b5651d",
+   "ETHNIC SILVER": "#8d99ae",
+   "REGAL WEDDING": "#7b1e3a"
+  },
+  "wall_height_mm": 3200.0,
+  "glass_height_mm": 3000.0,
+  "materials": {
+   "wall": "#f3ede4",
+   "floor": "#d9d2c5"
+  },
+  "signage": {
+   "front_text": "TANISHQ"
+  }
+ },
+ "assumptions": [],
+ "warnings": [
+  "4 wall lines did not form closed shapes"
+ ]
+}

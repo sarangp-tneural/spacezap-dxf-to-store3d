@@ -14,20 +14,17 @@ lists such as [{"layer": "WALL", "role": "wall"}]. `to_v3()` turns them into the
 expects. The reply is only *parsed* here; strict checking of shapes, ranges and materials is validate.py's job.
 """
 import json
-import os
 import time
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 import anthropic
-from dotenv import load_dotenv
 
 import base64
 
+from .config import Config
 from .prompts import (ROLES, fixture_blocks, fixtures_message, global_message, review_system_prompt, review_text,
                       system_prompt)
 
-ROOT = Path(__file__).resolve().parents[2]          # repo root (holds .env and logs/)
 GLOBAL_MAX_TOKENS = 8000
 CHUNK_MAX_TOKENS = 16000
 CHUNK_SIZE = 6                                      # blocks per fixture call (the schema limit is about 8)
@@ -39,25 +36,13 @@ class AIError(Exception):
     """Claude could not give a usable design. The pipeline falls back to labelled boxes."""
 
 
-# --------------------------------------------------------------------------- settings
+# --------------------------------------------------------------------------- client
 
-def load_settings():
-    """Read .env once. No globals: callers pass the result around."""
-    load_dotenv(ROOT / ".env")
-    return {
-        "api_key": os.getenv("ANTHROPIC_API_KEY") or None,
-        "model": os.getenv("CLAUDE_MODEL") or None,
-        "log_path": Path(os.getenv("STORE3D_AI_LOG") or ROOT / "logs" / "ai_calls.jsonl"),
-        "self_check": os.getenv("STORE3D_SELF_CHECK", "false").strip().lower() in ("1", "true", "yes"),
-        "cache_dir": Path(os.getenv("STORE3D_CACHE_DIR") or ROOT / "backend" / "data"),
-    }
-
-
-def make_client(settings):
-    if not settings["api_key"] or not settings["model"]:
-        raise AIError("ANTHROPIC_API_KEY and CLAUDE_MODEL must be set in .env")
+def make_client(config):
+    if not config.ai_configured:
+        raise AIError("ANTHROPIC_API_KEY and CLAUDE_MODEL must be set (in .env or the environment)")
     # the SDK retries connection errors / 429 / 5xx once; bad replies are retried in call_json()
-    return anthropic.Anthropic(api_key=settings["api_key"], timeout=TIMEOUT_S, max_retries=1)
+    return anthropic.Anthropic(api_key=config.api_key, timeout=TIMEOUT_S, max_retries=1)
 
 
 # --------------------------------------------------------------------------- schemas
@@ -163,14 +148,14 @@ def to_v3(glob, fixtures, extra_assumptions=()):
 
 # --------------------------------------------------------------------------- calls
 
-def log_call(settings, record):
-    path = settings["log_path"]
+def log_call(config, record):
+    path = config.log_path
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "model": settings["model"], **record}) + "\n")
+        f.write(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "model": config.model, **record}) + "\n")
 
 
-def call_json(client, settings, user_text, schema, max_tokens, label, what, system=None, effort="medium"):
+def call_json(client, config, user_text, schema, max_tokens, label, what, system=None, effort="medium"):
     """One streamed request returning parsed JSON; one retry on a bad reply. Returns (obj, usage dict)."""
     last = None
     for attempt in (1, 2):
@@ -179,7 +164,7 @@ def call_json(client, settings, user_text, schema, max_tokens, label, what, syst
             # Streaming: replies can be long, and streaming avoids HTTP timeouts on big max_tokens.
             # (Prompt caching was tried: no hits, because each call's reply schema differs, so it only added cost.)
             with client.messages.stream(
-                model=settings["model"], max_tokens=max_tokens,
+                model=config.model, max_tokens=max_tokens,
                 system=system or system_prompt(),
                 messages=[{"role": "user", "content": user_text}],
                 output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
@@ -199,35 +184,35 @@ def call_json(client, settings, user_text, schema, max_tokens, label, what, syst
                 obj = json.loads(text)
             except json.JSONDecodeError as err:
                 raise AIError(f"reply was not valid JSON: {err}")
-            log_call(settings, {"label": label, "call": what, "attempt": attempt, "ok": True, **usage})
+            log_call(config, {"label": label, "call": what, "attempt": attempt, "ok": True, **usage})
             return obj, usage
         except (AIError, anthropic.APIError) as err:
             last = err
-            log_call(settings, {"label": label, "call": what, "attempt": attempt, "ok": False,
+            log_call(config, {"label": label, "call": what, "attempt": attempt, "ok": False,
                                 "error": f"{type(err).__name__}: {str(err)[:200]}"})
     raise AIError(f"{what} failed after 2 attempts: {last}")
 
 
-def design_global(digest, brand_hint=None, guidelines=None, settings=None, client=None, label=""):
+def design_global(digest, brand_hint=None, guidelines=None, config=None, client=None, label=""):
     """TASK GLOBAL: returns (design in v3 shape with no fixtures yet, usage). Raises AIError."""
-    settings = settings or load_settings()
-    client = client or make_client(settings)
-    glob, usage = call_json(client, settings, global_message(digest, brand_hint, guidelines),
+    config = config or Config.from_env()
+    client = client or make_client(config)
+    glob, usage = call_json(client, config, global_message(digest, brand_hint, guidelines),
                             GLOBAL_SCHEMA, GLOBAL_MAX_TOKENS, label, "global")
     return to_v3(glob, {}), usage
 
 
-def design_fixtures(digest, design, blocks, brand_hint=None, guidelines=None, settings=None, client=None, label=""):
+def design_fixtures(digest, design, blocks, brand_hint=None, guidelines=None, config=None, client=None, label=""):
     """TASK FIXTURES for `blocks`, in parallel chunks. `design` is the v3 store-level design (the summary
     every chunk sees). Returns (fixtures dict, assumptions list, missing blocks, usages list).
     A chunk that fails twice is skipped; its blocks are returned as missing."""
-    settings = settings or load_settings()
-    client = client or make_client(settings)
+    config = config or Config.from_env()
+    client = client or make_client(config)
     chunks = [blocks[i:i + CHUNK_SIZE] for i in range(0, len(blocks), CHUNK_SIZE)]
 
     def run_chunk(chunk):
         try:
-            reply, u = call_json(client, settings, fixtures_message(digest, design, chunk, brand_hint, guidelines),
+            reply, u = call_json(client, config, fixtures_message(digest, design, chunk, brand_hint, guidelines),
                                  chunk_schema(chunk), CHUNK_MAX_TOKENS, label, f"fixtures x{len(chunk)}")
             return chunk, reply, u
         except AIError:
@@ -265,15 +250,15 @@ REVIEW_SCHEMA = {
 }
 
 
-def review_scene(shots, scene, settings=None, client=None, label="", blocked=()):
+def review_scene(shots, scene, config=None, client=None, label="", blocked=()):
     """Ask Claude to look at screenshots ({view: PNG bytes}) of the scene and propose fixes.
     Returns (reply dict, usage). Raises AIError."""
-    settings = settings or load_settings()
-    client = client or make_client(settings)
+    config = config or Config.from_env()
+    client = client or make_client(config)
     content = [{"type": "image", "source": {"type": "base64", "media_type": "image/png",
                                             "data": base64.b64encode(png).decode()}} for png in shots.values()]
     content.append({"type": "text", "text": review_text({**scene, "_views": list(shots)}, blocked)})
-    return call_json(client, settings, content, REVIEW_SCHEMA, GLOBAL_MAX_TOKENS, label, "review",
+    return call_json(client, config, content, REVIEW_SCHEMA, GLOBAL_MAX_TOKENS, label, "review",
                      system=review_system_prompt(), effort="high")
 
 
@@ -285,16 +270,16 @@ def total_usage(usages, started):
             **{k: sum(u[k] for u in usages) for k in TOKEN_KEYS}}
 
 
-def design_store(digest, brand_hint=None, guidelines=None, settings=None, client=None, label=""):
+def design_store(digest, brand_hint=None, guidelines=None, config=None, client=None, label=""):
     """No-cache version: GLOBAL, then every fixture block. Returns (design in v3 shape, info).
     A fixture chunk that fails twice ends up in info["missing_blocks"]; validate.py boxes those.
     If the GLOBAL call fails, raises AIError."""
-    settings = settings or load_settings()
-    client = client or make_client(settings)
+    config = config or Config.from_env()
+    client = client or make_client(config)
     started = time.time()
-    design, usage = design_global(digest, brand_hint, guidelines, settings, client, label)
+    design, usage = design_global(digest, brand_hint, guidelines, config, client, label)
     fixtures, assumptions, missing, usages = design_fixtures(digest, design, fixture_blocks(digest), brand_hint,
-                                                             guidelines, settings, client, label)
+                                                             guidelines, config, client, label)
     design["fixtures"] = fixtures
     design["assumptions"] = list(dict.fromkeys(design["assumptions"] + assumptions))
     return design, {**total_usage([usage] + usages, started), "missing_blocks": missing}

@@ -74,7 +74,7 @@ async function submit(regenerate = false) {
   if (state.guidelines) form.append('guidelines', state.guidelines);
 
   try {
-    const res = await fetch('/api/scene/stream', { method: 'POST', body: form });
+    const res = await fetch('api/scene/stream', { method: 'POST', body: form });
     if (!res.ok) {                                   // checked up front: bad file, too large, no walls, ...
       const body = await res.json().catch(() => ({}));
       const err = body.error || { code: 'internal', message: `server answered ${res.status}` };
@@ -207,7 +207,7 @@ $('load').onchange = async (e) => {
 };
 
 // the server tells us whether AI is configured, and the self-check default
-fetch('/api/health').then((r) => r.json()).then((h) => {
+fetch('api/health').then((r) => r.json()).then((h) => {
   $('ai-note').hidden = h.ai_configured;
   $('selfcheck').checked = !!h.self_check_default && h.ai_configured;
   $('selfcheck').disabled = !h.ai_configured;

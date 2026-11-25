@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
+from store3d.config import Config  # noqa: E402
 from store3d.screenshot import DEFAULT_VIEWS, take_screenshots  # noqa: E402
 
 
@@ -20,7 +21,7 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "shots"))
     a = ap.parse_args()
     scene = json.loads(Path(a.scene).read_text())
-    shots = take_screenshots(scene, {v: DEFAULT_VIEWS.get(v, "full") for v in a.views})
+    shots = take_screenshots(scene, Config.from_env().frontend_dir, {v: DEFAULT_VIEWS.get(v, "full") for v in a.views})
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     stem = Path(a.scene).name.replace(".scene.json", "")

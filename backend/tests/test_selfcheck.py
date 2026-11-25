@@ -11,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from store3d import selfcheck  # noqa: E402
 from store3d.cache import DesignCache  # noqa: E402
+from store3d.config import Config  # noqa: E402
 from store3d.pipeline import dxf_to_scene  # noqa: E402
 from store3d.screenshot import ScreenshotError  # noqa: E402
 
@@ -56,57 +57,57 @@ def scene():
 
 
 @pytest.fixture
-def settings(tmp_path):
-    return {"api_key": "k", "model": "m", "log_path": tmp_path / "ai.jsonl", "self_check": True}
+def config(tmp_path):
+    return Config(api_key="k", model="m", log_path=tmp_path / "ai.jsonl", cache_dir=tmp_path / "cache", self_check=True)
 
 
 @pytest.fixture(autouse=True)
 def fake_shots(monkeypatch):
-    monkeypatch.setattr(selfcheck, "take_screenshots", lambda scene: {"iso": b"png1", "top": b"png2"})
+    monkeypatch.setattr(selfcheck, "take_screenshots", lambda scene, frontend_dir: {"iso": b"png1", "top": b"png2"})
 
 
-def test_nothing_to_fix_stops_after_one_round(scene, settings):
+def test_nothing_to_fix_stops_after_one_round(scene, config):
     before = copy.deepcopy(scene["fixture_designs"])
     client = FakeReviewer([ok()])
-    report = selfcheck.self_check(scene, settings, client)
+    report = selfcheck.self_check(scene, config, client)
     assert len(report["rounds"]) == 1 and report["fixed_blocks"] == [] and scene["fixture_designs"] == before
     content = client.requests[0]["messages"][0]["content"]
     assert [c["type"] for c in content] == ["image", "image", "text"]          # two screenshots, then the text
     assert scene["self_check"]["usage"]["calls"] == 1
 
 
-def test_a_fix_is_applied_then_checked_again(scene, settings):
+def test_a_fix_is_applied_then_checked_again(scene, config):
     client = FakeReviewer([fix(), ok()])
-    report = selfcheck.self_check(scene, settings, client)
+    report = selfcheck.self_check(scene, config, client)
     assert report["fixed_blocks"] == ["spinner"] and len(report["rounds"]) == 2
     d = scene["fixture_designs"]["spinner"]
     assert d["display_name"] == "Fixed spinner" and [p["material"] for p in d["parts"]] == ["wood", "glass"]
     assert scene["items"] and all(i["block"] in scene["fixture_designs"] for i in scene["items"])
 
 
-def test_never_more_than_two_rounds(scene, settings):
+def test_never_more_than_two_rounds(scene, config):
     client = FakeReviewer([fix()])                                              # always finds something
-    report = selfcheck.self_check(scene, settings, client)
+    report = selfcheck.self_check(scene, config, client)
     assert len(report["rounds"]) == 2 and len(client.requests) == 2
 
 
-def test_bad_unknown_and_locked_fixes_are_ignored(scene, settings):
+def test_bad_unknown_and_locked_fixes_are_ignored(scene, config):
     bad = fix("MIRROR", parts=[{"shape": "teapot", "material": "white"}])
     unknown = fix("NO_SUCH_BLOCK")
     locked = fix("rr")
     before = copy.deepcopy(scene["fixture_designs"])
     reply = {**bad, "fixture_fixes": bad["fixture_fixes"] + unknown["fixture_fixes"] + locked["fixture_fixes"]}
-    report = selfcheck.self_check(scene, settings, FakeReviewer([reply, ok()]), locked=lambda b: b == "rr")
+    report = selfcheck.self_check(scene, config, FakeReviewer([reply, ok()]), locked=lambda b: b == "rr")
     assert report["fixed_blocks"] == [] and scene["fixture_designs"] == before
     assert len(report["rounds"][0]["notes"]) == 3
 
 
-def test_facing_fix_changes_only_that_item(scene, settings):
+def test_facing_fix_changes_only_that_item(scene, config):
     item = scene["items"][0]
     other = "+x" if item["f"] != "+x" else "-x"
     reply = {**ok(), "verdict": "problems", "facing_fixes": [{"id": item["id"], "facing": other}, {"id": "nope", "facing": "+x"}]}
     positions = [i["b"] for i in scene["items"]]
-    report = selfcheck.self_check(scene, settings, FakeReviewer([reply, ok()]))
+    report = selfcheck.self_check(scene, config, FakeReviewer([reply, ok()]))
     assert report["fixed_items"] == [item["id"]] and item["f"] == other
     assert [i["b"] for i in scene["items"]] == positions                        # geometry is never touched
 
@@ -129,26 +130,26 @@ class PipelineClaude:
             yield s
 
 
-def test_pipeline_runs_the_self_check_and_saves_the_fix_to_the_cache(tmp_path, settings):
+def test_pipeline_runs_the_self_check_and_saves_the_fix_to_the_cache(tmp_path, config):
     cache = DesignCache(tmp_path / "c")
-    scene, info = dxf_to_scene(V, settings=settings, client=PipelineClaude(), cache=cache)
+    scene, info = dxf_to_scene(V, config=config, client=PipelineClaude(), cache=cache)
     assert info["self_check"]["fixed_blocks"] == ["spinner"]
     assert scene["fixture_designs"]["spinner"]["display_name"] == "Fixed spinner"
     assert cache.get_fixture("acme", "spinner")["display_name"] == "Fixed spinner"     # the cache keeps the improvement
 
 
-def test_self_check_is_off_unless_asked(tmp_path, settings):
-    settings["self_check"] = False
+def test_self_check_is_off_unless_asked(tmp_path, config):
+    config = config.with_(self_check=False)
     client = PipelineClaude()
-    scene, info = dxf_to_scene(V, settings=settings, client=client, cache=None)
+    scene, info = dxf_to_scene(V, config=config, client=client, cache=None)
     assert "self_check" not in info and client.review.requests == []
 
 
-def test_screenshot_failure_does_not_break_the_scene(tmp_path, settings, monkeypatch):
-    def boom(scene):
+def test_screenshot_failure_does_not_break_the_scene(tmp_path, config, monkeypatch):
+    def boom(scene, frontend_dir):
         raise ScreenshotError("no browser")
     monkeypatch.setattr(selfcheck, "take_screenshots", boom)
-    scene, info = dxf_to_scene(V, settings=settings, client=PipelineClaude(), cache=None)
+    scene, info = dxf_to_scene(V, config=config, client=PipelineClaude(), cache=None)
     assert any("self-check skipped" in w for w in scene["warnings"]) and len(scene["items"]) == 59
 
 
@@ -162,10 +163,10 @@ def test_front_blocked_flags_items_facing_a_wall_and_nothing_else(scene):
     assert set(flagged) <= {i["id"] for i in scene["items"]}
 
 
-def test_blocked_ids_reach_the_review_prompt(scene, settings):
+def test_blocked_ids_reach_the_review_prompt(scene, config):
     for item in scene["items"][:3]:
         item["f"] = {"+x": "-x", "-x": "+x", "+y": "-y", "-y": "+y"}[item["f"]]
     client = FakeReviewer([ok()])
-    selfcheck.self_check(scene, settings, client)
+    selfcheck.self_check(scene, config, client)
     text = client.requests[0]["messages"][0]["content"][-1]["text"]
     assert "FRONT BLOCKED BY A WALL" in text and "[" in text.split("FRONT BLOCKED BY A WALL")[1]

@@ -272,11 +272,11 @@ One script, `tools/poc.py`, runs steps 1–5 on any DXF and writes `scene.json`.
 ---
 
 ### Phase 5 — Packaging for reuse
-- [ ] **5.1** `pyproject.toml`: `pip install ./backend` → `from store3d import dxf_to_scene, router`.
-- [ ] **5.2** All settings via a config object (API key, model, cache paths, self-check) — no globals.
-- [ ] **5.3** `examples/viewer_only.html` (~15 lines) loads a saved `scene.json`.
-- [ ] **5.4** `examples/use_as_library.py` and `examples/mount_in_fastapi.py`.
-- [ ] **5.5** `README.md`: setup, run, pipeline diagram, three ways to plug in, how to lock/edit a fixture design, how to add brand guidelines, how to get the git-ignored test DXFs.
+- [x] **5.1** `pyproject.toml`: `pip install ./backend` → `from store3d import dxf_to_scene, router`.
+- [x] **5.2** All settings via a config object (API key, model, cache paths, self-check) — no globals.
+- [x] **5.3** `examples/viewer_only.html` (~15 lines) loads a saved `scene.json`.
+- [x] **5.4** `examples/use_as_library.py` and `examples/mount_in_fastapi.py`.
+- [x] **5.5** `README.md`: setup, run, pipeline diagram, three ways to plug in, how to lock/edit a fixture design, how to add brand guidelines, how to get the git-ignored test DXFs.
 
 **Verify:** fresh venv + empty folder, follow only the README, it works.
 
@@ -321,4 +321,5 @@ Only when asked.
 | 2026-11-25 | 2.1-2.4 | cache.py, cache-aware pipeline, locked flag, regenerate, tools/cache_tool.py; 329 tests. Live: vijay2 6 calls then 0 calls; kbagh (new store) 2 calls, 25/28 designs from cache; no API key still works from the cache |
 | 2026-11-25 | 3.1-3.5 | StoreViewer.js + build.js + viewer.html (views, walls mode, walk-through, click-to-inspect), screenshot.py (Playwright), selfcheck.py + ai.review_scene + front-blocked code check; 339 tests. Live: self-check restored 5/5 planted facing defects and rebuilt empty wall bays (docs/phase3_screens) |
 | 2026-11-25 | 4.1-4.4 | api.py (POST /api/scene, /api/scene/stream with progress, /api/health, error codes), main.py, index.html + app.js + style.css, DxfError codes, progress hook; 351 tests + tools/e2e_check.py (7 browser checks pass) |
+| 2026-11-25 | 5.1-5.5 | pyproject.toml (pip install ./backend), Config object replaces settings dict, parts_spec.md moved into the package, examples (library, FastAPI mount, viewer only), README. Verified in fresh venvs: install, library from an empty folder, FastAPI mount, pip install -e .[dev] + 357 tests |
 | 2026-11-25 | — | Roadmap replaced by v3 (Claude designs fixtures as parts; old 0.2 golden extraction dropped, inspect task renumbered 0.2) |
