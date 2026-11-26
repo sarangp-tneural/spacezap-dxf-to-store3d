@@ -19,6 +19,8 @@ from pathlib import Path
 
 DB_PATH = Path(os.environ.get("STORE3D_DB", Path(__file__).resolve().parents[1] / "data" / "store3d.db"))
 COMPONENT_KINDS = ("helper", "materials", "storefront", "floor")
+KIT_KINDS = ("materials", "signage", "shopfront", "fixture", "helper")
+HEX = re.compile(r"#[0-9a-fA-F]{6}")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS brands (
@@ -32,6 +34,11 @@ CREATE TABLE IF NOT EXISTS fixtures (
 CREATE TABLE IF NOT EXISTS components (
   id INTEGER PRIMARY KEY AUTOINCREMENT, brand_id TEXT REFERENCES brands(id) ON DELETE CASCADE,
   kind TEXT NOT NULL, name TEXT NOT NULL, js TEXT NOT NULL, created_at REAL NOT NULL,
+  UNIQUE (brand_id, kind, name));
+CREATE TABLE IF NOT EXISTS brand_kit (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, brand_id TEXT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL DEFAULT '', block_key TEXT NOT NULL DEFAULT '',
+  js TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, created_at REAL NOT NULL, updated_at REAL NOT NULL,
   UNIQUE (brand_id, kind, name));
 CREATE TABLE IF NOT EXISTS job_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, job_id TEXT NOT NULL, ts REAL NOT NULL, kind TEXT NOT NULL, message TEXT NOT NULL);
@@ -103,6 +110,34 @@ def save_profile(brand_id, profile):
     _run("UPDATE brands SET profile_json = ? WHERE id = ?", (json.dumps(profile), brand_id))
 
 
+def merge_profile(brand_id, new):
+    """Validate `new` (a dict) and merge it into the brand's profile (palette / sign merge key by key). Raises ValueError."""
+    if not isinstance(new, dict):
+        raise ValueError("the profile must be a JSON object")
+    clean = dict(new)
+    for key, limit in (("tagline", 200), ("notes", 2000)):
+        if key in clean:
+            if not isinstance(clean[key], str):
+                raise ValueError(f"{key} must be text")
+            clean[key] = clean[key].strip()[:limit]
+    for key, fields in (("palette", ("accent", "accent2")), ("sign", ("fg", "bg"))):
+        if key in clean:
+            if not isinstance(clean[key], dict):
+                raise ValueError(f"{key} must be an object")
+            for f, v in clean[key].items():
+                if f not in fields or not isinstance(v, str) or not HEX.fullmatch(v):
+                    raise ValueError(f"{key}.{f} must be a hex colour like #a24d61 (allowed: {', '.join(fields)})")
+    if "sections" in clean and not isinstance(clean["sections"], dict):
+        raise ValueError("sections must be an object")
+    old = get_brand(brand_id)["profile"]
+    for key in ("palette", "sign"):
+        if key in clean:
+            clean[key] = {**(old.get(key) or {}), **clean[key]}
+    profile = {**old, **clean}
+    save_profile(brand_id, profile)
+    return profile
+
+
 def delete_brand(brand_id):
     return _run("DELETE FROM brands WHERE id = ?", (brand_id,))
 
@@ -161,6 +196,38 @@ def get_component(component_id):
 
 def delete_component(component_id):
     return _run("DELETE FROM components WHERE id = ?", (component_id,))
+
+
+# ------------------------------------------------------------------ brand kit (Full quality: standalone three.js pieces)
+
+def save_kit_item(brand_id, kind, name, js, role="", block_key=""):
+    """Upsert one kit item for a brand; the version goes up each time it is replaced. Returns the row."""
+    if kind not in KIT_KINDS:
+        raise ValueError(f"kit kind must be one of {KIT_KINDS}")
+    name = slug(name)
+    now = time.time()
+    with closing(connect()) as c, c:
+        row = c.execute("SELECT id, version FROM brand_kit WHERE brand_id = ? AND kind = ? AND name = ?", (brand_id, kind, name)).fetchone()
+        if row:
+            c.execute("UPDATE brand_kit SET js = ?, role = ?, block_key = ?, version = ?, updated_at = ? WHERE id = ?",
+                      (js, role[:80], block_key[:120], row["version"] + 1, now, row["id"]))
+        else:
+            c.execute("INSERT INTO brand_kit (brand_id, kind, name, role, block_key, js, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                      (brand_id, kind, name, role[:80], block_key[:120], js, now, now))
+    return _rows("SELECT * FROM brand_kit WHERE brand_id = ? AND kind = ? AND name = ?", (brand_id, kind, name))[0]
+
+
+def get_kit(brand_id):
+    return _rows("SELECT * FROM brand_kit WHERE brand_id = ? ORDER BY kind, name", (brand_id,))
+
+
+def get_kit_item(brand_id, item_id):
+    rows = _rows("SELECT * FROM brand_kit WHERE brand_id = ? AND id = ?", (brand_id, item_id))
+    return rows[0] if rows else None
+
+
+def delete_kit_item(brand_id, item_id):
+    return _run("DELETE FROM brand_kit WHERE brand_id = ? AND id = ?", (brand_id, item_id))
 
 
 # ------------------------------------------------------------------ jobs

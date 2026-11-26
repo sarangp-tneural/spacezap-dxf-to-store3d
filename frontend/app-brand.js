@@ -57,7 +57,7 @@ function onBrand() {
   const other = $('brand').value === OTHER;
   $('other').classList.toggle('hidden', !other);
   if (!other) { try { localStorage.setItem(BRAND_KEY, $('brand').value); } catch {} }
-  if (other) { $('photos').innerHTML = '<div class="empty" style="color:#8a9a95;font-size:12px">The brand is created when you add photos or generate.</div>'; }
+  if (other) { renderProfile({}); $('photos').innerHTML = '<div class="empty" style="color:#8a9a95;font-size:12px">The brand is created when you add photos or generate.</div>'; }
   else loadPhotos($('brand').value);
   if (other) { $('lib').innerHTML = '<div class="empty">A new brand starts with an empty library. It is saved when you generate or research.</div>'; return; }
   loadLibrary($('brand').value); loadPlans($('brand').value); loadRuns($('brand').value);
@@ -160,7 +160,7 @@ async function loadLibrary(id) {
   const lib = await r.json();
   const p = lib.brand.profile || {};
   const parts = [];
-  if (p.tagline) parts.push(`<div class="item"><span>${esc(p.tagline)}</span></div>`);
+  renderProfile(lib.brand.profile || {});
   parts.push('<h2 style="margin-top:8px">Fixtures</h2>');
   parts.push(lib.fixtures.length ? lib.fixtures.map(f =>
     `<div class="item"><span class="nm" data-fix="${esc(f.block_key)}" title="View code">${esc(f.name)} <span class="k">· ${esc(f.block_key)} · v${f.version}</span></span>` +
@@ -171,8 +171,51 @@ async function loadLibrary(id) {
     `<div class="item"><span class="nm" data-comp-view="${c.id}" title="View code">${esc(c.name)} <span class="k">· ${c.kind}${c.shared ? ' · shared' : ''} · ${c.lines} line${c.lines === 1 ? "" : "s"}</span></span>` +
     (c.shared ? '' : `<button data-comp="${c.id}">✕</button>`) + '</div>').join('')
     : '<div class="empty">None yet. “Research brand” creates them.</div>');
+  parts.push('<h2 style="margin-top:10px">Full-quality kit</h2>');
+  parts.push((lib.kit || []).length ? lib.kit.map(k =>
+    `<div class="item"><span class="nm" data-kit-view="${k.id}" title="View code">${esc(k.name)} <span class="k">· ${k.kind}${k.role ? ' · ' + esc(k.role) : ''}${k.block_key ? ' · ' + esc(k.block_key) : ''} · v${k.version} · ${k.lines} line${k.lines === 1 ? '' : 's'}</span></span>` +
+    `<button data-kit="${k.id}" title="Delete this kit piece">✕</button></div>`).join('')
+    : '<div class="empty">None yet. Full quality saves reusable pieces here.</div>');
   $('lib').innerHTML = parts.join('');
 }
+
+// ---- brand profile: show what Research / Full quality saved, and let the user edit it
+let profileCache = {};
+const COLOURS = [['palette', 'accent', 'Accent'], ['palette', 'accent2', 'Accent 2'], ['sign', 'fg', 'Sign text'], ['sign', 'bg', 'Sign background']];
+function renderProfile(p) {
+  profileCache = p || {};
+  const sw = COLOURS.filter(([g, k]) => (p[g] || {})[k]).map(([g, k, l]) => `<span class="sw"><i style="background:${esc(p[g][k])}"></i>${l} ${esc(p[g][k])}</span>`).join('');
+  const nsec = Object.keys(p.sections || {}).length;
+  $('profile').innerHTML = (p.tagline || sw || p.notes || nsec)
+    ? (p.tagline ? `<div class="tag">${esc(p.tagline)}</div>` : '') + (sw ? `<div>${sw}</div>` : '') +
+      (nsec ? `<div style="color:#5b6f69">${nsec} section name${nsec === 1 ? '' : 's'} / colour${nsec === 1 ? '' : 's'} set</div>` : '') +
+      (p.notes ? `<div class="notes">${esc(p.notes)}</div>` : '')
+    : '<div class="empty" style="color:#8a9a95">Empty. Run Research brand or Full quality, or edit it here.</div>';
+}
+$('profedit').onclick = () => {
+  if ($('brand').value === OTHER || busy) return;
+  const p = profileCache;
+  $('profile').innerHTML = '<form id="profform">' +
+    `<label>Tagline<input name="tagline" maxlength="200" value="${esc(p.tagline || '')}"></label>` +
+    '<div class="cols">' + COLOURS.map(([g, k, l]) => { const v = (p[g] || {})[k] || ''; return `<label>${l}<input type="color" data-g="${g}" data-k="${k}" value="${v || '#cccccc'}"></label>`; }).join('') + '</div>' +
+    `<label>Notes<textarea name="notes" maxlength="2000">${esc(p.notes || '')}</textarea></label>` +
+    '<div class="row" style="margin-top:2px"><button type="submit">Save</button><button type="button" id="profcancel" class="ghost">Cancel</button></div></form>';
+  document.querySelectorAll('#profform input[type=color]').forEach(i => i.addEventListener('input', () => { i.dataset.touched = '1'; }));
+  $('profcancel').onclick = () => renderProfile(profileCache);
+  $('profform').onsubmit = async e => {
+    e.preventDefault();
+    const body = { tagline: e.target.tagline.value, notes: e.target.notes.value };
+    e.target.querySelectorAll('input[type=color]').forEach(i => {
+      if (!i.dataset.touched) return;
+      if (!body[i.dataset.g]) body[i.dataset.g] = {};
+      body[i.dataset.g][i.dataset.k] = i.value;
+    });
+    const r = await fetch(`/api/brands/${encodeURIComponent($('brand').value)}/profile`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) return say(j.error?.message || 'could not save the profile', true);
+    renderProfile(j.profile); say('Brand profile saved.');
+  };
+};
 
 function openCode(title, sub, code, opts = {}) {
   $('mtitle').textContent = title; $('msub').textContent = sub; $('mcode').textContent = code;
@@ -200,9 +243,16 @@ $('mcopy').onclick = async () => { try { await navigator.clipboard.writeText($('
 const KIND_HELP = { helper: 'Shared function: fixtures of this brand can call it by name.', materials: 'Recolours / replaces the finishes (mat.*) for this brand.', floor: 'Returns the floor material.', storefront: 'Draws the whole shopfront.' };
 
 $('lib').addEventListener('click', async e => {
-  const view = e.target.closest('[data-fix],[data-comp-view]');
+  const view = e.target.closest('[data-fix],[data-comp-view],[data-kit-view]');
   if (view) {
     if (view.dataset.fix) await openFixture(view.dataset.fix);
+    else if (view.dataset.kitView) {
+      const r = await fetch(`/api/brands/${encodeURIComponent($('brand').value)}/kit/${view.dataset.kitView}`);
+      if (r.ok) {
+        const k = await r.json();
+        openCode(k.name, `Full-quality kit · ${k.kind}${k.role ? ' · ' + k.role : ''}${k.block_key ? ' · DXF block ' + k.block_key : ''} · v${k.version}. Standalone three.js, pasted into the page by Full quality.`, k.js);
+      }
+    }
     else {
       const brand = $('brand').value;
       const r = await fetch(`/api/components/${view.dataset.compView}?brand_id=${encodeURIComponent(brand)}`);
@@ -218,6 +268,7 @@ $('lib').addEventListener('click', async e => {
   const id = $('brand').value;
   if (b.dataset.del) await fetch(`/api/brands/${encodeURIComponent(id)}/fixtures/${encodeURIComponent(b.dataset.del)}`, { method: 'DELETE' });
   if (b.dataset.comp) await fetch(`/api/components/${b.dataset.comp}`, { method: 'DELETE' });
+  if (b.dataset.kit) await fetch(`/api/brands/${encodeURIComponent(id)}/kit/${b.dataset.kit}`, { method: 'DELETE' });
   await loadBrands(id);
 });
 $('brand').addEventListener('change', onBrand);
@@ -249,7 +300,7 @@ async function stream(url, init, onEvent) {
 
 function summaryText(s) {
   if (s.warning) return '⚠ ' + s.warning;
-  if (s.full) return `Full quality · ${s.checks} checks · ${fmt(s.tokens_out)} output tokens · $${s.cost_usd.toFixed(2)}`;
+  if (s.full) return `Full quality · ${s.checks} checks · kit: ${s.kit_saved || 0} saved, ${s.kit_reused || 0} reused · ${fmt(s.tokens_out)} output tokens · $${s.cost_usd.toFixed(2)}`;
   const bits = [`${s.reused_blocks} fixture types reused`, `${s.generated_blocks} generated`];
   bits.push(s.tokens_out ? `${fmt(s.tokens_out)} output tokens · $${s.cost_usd.toFixed(2)}` : 'no agent tokens used');
   if (s.fallback_blocks?.length) bits.push(`${s.fallback_blocks.length} shown as plain boxes (${s.fallback_blocks.join(', ')})`);

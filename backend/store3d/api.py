@@ -214,7 +214,31 @@ def create_router(config=None, client=None):
                     for f in db.get_fixtures(brand_id).values()]
         comps = [{"id": c["id"], "kind": c["kind"], "name": c["name"], "shared": c["brand_id"] is None, "lines": c["js"].count("\n") + 1}
                  for c in db.get_components(brand_id)]
-        return {"brand": {"id": record["id"], "name": record["name"], "profile": record["profile"]}, "fixtures": fixtures, "components": comps}
+        kit = [{"id": k["id"], "kind": k["kind"], "name": k["name"], "role": k["role"], "block_key": k["block_key"], "version": k["version"],
+                "lines": k["js"].count("\n") + 1} for k in db.get_kit(brand_id)]
+        return {"brand": {"id": record["id"], "name": record["name"], "profile": record["profile"]}, "fixtures": fixtures, "components": comps, "kit": kit}
+
+    @router.get("/brands/{brand_id}/kit/{item_id}")
+    def kit_get(brand_id: str, item_id: int):
+        from . import db
+        row = db.get_kit_item(brand_id, item_id)
+        return row if row else error(404, "not_found", "no such kit item")
+
+    @router.delete("/brands/{brand_id}/kit/{item_id}")
+    def kit_delete(brand_id: str, item_id: int):
+        from . import db
+        return {"deleted": db.delete_kit_item(brand_id, item_id) > 0}
+
+    @router.put("/brands/{brand_id}/profile")
+    def profile_put(brand_id: str, profile: dict = Body(...)):
+        """Merge validated fields (tagline, notes, palette, sign, sections) into the brand profile. Returns the new profile."""
+        from . import db
+        if db.get_brand(brand_id) is None:
+            return error(404, "not_found", "no such brand")
+        try:
+            return {"profile": db.merge_profile(brand_id, profile)}
+        except ValueError as err:
+            return error(400, "bad_profile", str(err))
 
     @router.get("/brands/{brand_id}/fixtures/{block_key}")
     def brand_fixture(brand_id: str, block_key: str):

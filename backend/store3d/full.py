@@ -51,7 +51,14 @@ WORKFLOW
    merchandise and how it is displayed.
 3. Design from what you saw, then write the page to page.html (Write). Use Edit for later fixes, never rewrite a whole file
    for a small change.
-4. Call check_page after every save. It runs the page headlessly in Node and replies with errors or measurements. Fix every
+4. BRAND KIT: the brand may already have a kit of saved pieces (listed in the first message, code in kit/*.js). When a saved
+   piece fits (same DXF block, or the same role such as "wall bay" / "cash desk"), paste its code verbatim into page.html and use it
+   instead of redesigning it: that keeps every store of the brand consistent. Build only what is missing. Before you finish, save
+   every reusable piece you wrote (materials palette, signage, shopfront, one builder per fixture type, shared helpers) with
+   save_kit_item: standalone function declarations that use only THREE (no globals from your page), parametric in size
+   (e.g. function buildWallBay(L, D, H) returning a THREE.Group), so they work at any length in the next store. When the web or
+   photos taught you the brand's look (tagline, accent colours, sign colours), also call save_brand_profile once.
+5. Call check_page after every save. It runs the page headlessly in Node and replies with errors or measurements. Fix every
    problem it reports and call it again. Stop when it says OK (read any WARNING); then answer with two lines on what you built. A WARNING in an OK reply is a hint to judge, not an error.
 
 PAGE REQUIREMENTS
@@ -301,6 +308,56 @@ def check_html(html, extents):
 
 # ------------------------------------------------------------------ the agent run
 
+KIT_MAX_ITEM = 20_000          # characters per kit item
+KIT_MAX_ITEMS = 40             # per brand
+
+
+def kit_syntax_ok(js):
+    """(ok, message): does `js` parse as module-level JavaScript? Uses `node --check`; skipped without Node."""
+    if shutil.which("node") is None:
+        return True, "skipped: node is not installed"
+    with tempfile.NamedTemporaryFile("w", suffix=".mjs", dir=CHECK_DIR if CHECK_DIR.exists() else None, delete=False) as tmp:
+        tmp.write(js)
+    try:
+        proc = subprocess.run(["node", "--check", tmp.name], capture_output=True, text=True, timeout=20)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+    if proc.returncode:
+        return False, "syntax error: " + (proc.stderr.strip().splitlines() or ["?"])[-1][:300]
+    return True, "ok"
+
+
+def validate_kit_item(brand_id, kind, name, js):
+    """(ok, message) for save_kit_item: kind, size, shape, syntax and the per-brand cap."""
+    if kind not in db.KIT_KINDS:
+        return False, f"kind must be one of {', '.join(db.KIT_KINDS)}"
+    if not re.search(r"\bfunction\s+\w+\s*\(", js):
+        return False, "the code must contain at least one named function declaration: function name(...) {...}"
+    if len(js) > KIT_MAX_ITEM:
+        return False, f"too long ({len(js)} characters; the limit is {KIT_MAX_ITEM}): split it into smaller pieces"
+    if re.search(r"\b(import|export)\s", js):
+        return False, "no import / export: the piece is pasted into a page that already imports THREE"
+    existing = {(k["kind"], k["name"]) for k in db.get_kit(brand_id)}
+    if (kind, db.slug(name)) not in existing and len(existing) >= KIT_MAX_ITEMS:
+        return False, f"the brand kit is full ({KIT_MAX_ITEMS} items): ask the user to delete some, or replace an existing item"
+    return kit_syntax_ok(js)
+
+
+def write_kit_files(work, items):
+    """Write the saved kit to work/kit/<kind>__<name>.js and return the listing for the prompt ('' when there is no kit)."""
+    if not items:
+        return ""
+    folder = work / "kit"
+    folder.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for it in items:
+        fname = f"{it['kind']}__{it['name']}.js"
+        (folder / fname).write_text(it["js"], encoding="utf-8")
+        tag = ", ".join(x for x in (f"role: {it['role']}" if it["role"] else "", f"DXF block: {it['block_key']}" if it["block_key"] else "") if x)
+        lines.append(f"  kit/{fname} (v{it['version']}, {it['js'].count(chr(10)) + 1} lines{', ' + tag if tag else ''})")
+    return "BRAND KIT (saved from earlier stores of this brand; Read the ones you need and reuse them):\n" + "\n".join(lines) + "\n"
+
+
 def build_server(work, extents, state, use_refs=False):
     from claude_agent_sdk import create_sdk_mcp_server, tool
     page = work / "page.html"
@@ -313,9 +370,33 @@ def build_server(work, extents, state, use_refs=False):
         ok, msg = await asyncio.get_running_loop().run_in_executor(None, check_html, html, extents)
         state["checks"] += 1
         state["ok"] = ok
+        if ok and not state["kit_saved"] and not state["kit_reminded"]:
+            state["kit_reminded"] = True
+            msg += "\nBefore you finish: save the reusable pieces of this page with save_kit_item (see BRAND KIT in the instructions)."
         return agent._text(msg if ok else "NOT OK: " + msg)
 
-    return create_sdk_mcp_server(SERVER, tools=[check_page])
+    @tool("save_kit_item", "Save a reusable standalone three.js piece to the brand kit (reused in the brand's next stores). kind: materials | "
+          "signage | shopfront | fixture | helper. role: generic role such as 'wall bay'. block_key: the DXF block it was built for, or ''.",
+          {"kind": str, "name": str, "role": str, "block_key": str, "js": str})
+    async def save_kit_item(args):
+        js = args["js"].strip()
+        ok, msg = await asyncio.get_running_loop().run_in_executor(None, validate_kit_item, state["brand_id"], args["kind"], args["name"], js)
+        if not ok:
+            return agent._text("REJECTED: " + msg)
+        row = db.save_kit_item(state["brand_id"], args["kind"], args["name"], js, args.get("role", ""), args.get("block_key", ""))
+        state["kit_saved"] += 1
+        return agent._text(f"saved {row['kind']}/{row['name']} v{row['version']}")
+
+    @tool("save_brand_profile", "Save what you learned about the brand: JSON {tagline, palette:{accent,accent2}, sign:{fg,bg}, notes}; colours are "
+          "#rrggbb. Merges into the saved profile.", {"profile_json": str})
+    async def save_brand_profile(args):
+        try:
+            db.merge_profile(state["brand_id"], json.loads(args["profile_json"]))
+        except ValueError as err:
+            return agent._text(f"REJECTED: {err}")
+        return agent._text("saved")
+
+    return create_sdk_mcp_server(SERVER, tools=[check_page, save_kit_item, save_brand_profile])
 
 
 async def _run(prompt, work, server, emit, cancel, use_refs=False):
@@ -381,12 +462,16 @@ def generate(brand_id, dxf_bytes, filename=""):
                                                  f"{os.path.getsize(work / 'plan.json') // 1024} KB"})
             inventory = build_inventory(doc)
             profile = brand["profile"]
-            prompt = (f"Brand: {brand['name']}.\n"
+            kit = db.get_kit(brand_id)
+            kit_text = write_kit_files(work, kit)
+            if kit:
+                emit({"type": "progress", "message": f"Reusing the brand kit: {len(kit)} saved piece(s)"})
+            prompt = (f"Brand: {brand['name']}.\n" + kit_text
                       + (f"Saved brand notes (may help, verify them): {json.dumps(profile)}\n" if profile else "")
                       + f"Files in your working folder: plan.json (full geometry, mm), store.dxf (raw)"
                       + (", refs/ (" + ", ".join(p.name for p in refs) + ")" if refs else "") + ". Write the page to page.html.\n"
                       f"Plan extents hint (mm, [x0,y0,x1,y1]): {extents}\n\nINVENTORY:\n" + json.dumps(inventory, separators=(",", ":")))
-            state = {"brand_id": brand_id, "checks": 0, "ok": False}
+            state = {"brand_id": brand_id, "checks": 0, "ok": False, "kit_saved": 0, "kit_reminded": False}
             usage = asyncio.run(_run(prompt, work, build_server(work, extents, state, use_refs), emit, cancel, use_refs))
             if cancel.is_set():
                 db.update_job(job_id, status="cancelled")
@@ -400,7 +485,7 @@ def generate(brand_id, dxf_bytes, filename=""):
                                                  if state["checks"] else "The page was never checked; ") + "(see the run log). It may have mistakes."
             if warning:
                 emit({"type": "progress", "kind": "error", "message": "⚠ " + warning})
-            summary = {"warning": warning, "full": True, "checks": state["checks"], "passed": state["ok"], **usage, "notes": []}
+            summary = {"warning": warning, "full": True, "checks": state["checks"], "passed": state["ok"], "kit_saved": state["kit_saved"], "kit_reused": len(kit), **usage, "notes": []}
             db.update_job(job_id, status="done", reused=0, generated=0, tokens_in=usage["tokens_in"], tokens_out=usage["tokens_out"],
                           cost_usd=usage["cost_usd"], message=json.dumps(summary), finished_at=time.time())
             emit({"type": "result", "url": f"/api/agent/{job_id}/store3d.html", "job_id": job_id, "summary": summary})

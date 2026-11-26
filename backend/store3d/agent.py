@@ -217,13 +217,9 @@ def build_server(lib):
                                 "sections:{layer:{name,color}}, notes}. Merges into the existing profile.", {"profile_json": str})
     async def save_brand_profile(args):
         try:
-            new = json.loads(args["profile_json"])
-            if not isinstance(new, dict):
-                raise ValueError("must be a JSON object")
+            db.merge_profile(lib.brand_id, json.loads(args["profile_json"]))
         except ValueError as err:
             return _text(f"REJECTED: {err}")
-        profile = {**db.get_brand(lib.brand_id)["profile"], **new}
-        db.save_profile(lib.brand_id, profile)
         return _text("saved")
 
     return create_sdk_mcp_server(SERVER, tools=[get_job_summary, save_fixture, save_component, save_brand_profile])
