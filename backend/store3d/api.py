@@ -256,6 +256,13 @@ def create_router(config=None, client=None):
         from . import db
         return {"runs": db.list_runs(brand_id)}
 
+    @router.delete("/jobs/{job_id}/log")
+    def job_log_delete(job_id: str):
+        """Delete one run's log only; a saved 3D plan made by that run is kept."""
+        from . import db
+        db.delete_run_log(job_id)
+        return {"deleted": True}
+
     @router.get("/jobs/{job_id}/log")
     def job_log(job_id: str):
         """The saved log of one run: what the agent said, which tools it called with what, and what came back."""

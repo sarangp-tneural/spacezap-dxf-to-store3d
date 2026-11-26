@@ -56,6 +56,8 @@ def connect():
     conn.executescript(SCHEMA)
     if "filename" not in {r[1] for r in conn.execute("PRAGMA table_info(jobs)")}:     # older databases
         conn.execute("ALTER TABLE jobs ADD COLUMN filename TEXT NOT NULL DEFAULT ''")
+    if "log_hidden" not in {r[1] for r in conn.execute("PRAGMA table_info(jobs)")}:
+        conn.execute("ALTER TABLE jobs ADD COLUMN log_hidden INTEGER NOT NULL DEFAULT 0")
     return conn
 
 
@@ -205,7 +207,7 @@ def list_runs(brand_id, limit=50):
     """Every run of a brand (generate and research, finished or not), newest first."""
     return _rows("SELECT id, mode, status, filename, reused, generated, tokens_out, cost_usd, created_at, "
                  "(SELECT COUNT(*) FROM job_events e WHERE e.job_id = jobs.id) AS events FROM jobs "
-                 "WHERE brand_id = ? ORDER BY created_at DESC LIMIT ?", (brand_id, limit))
+                 "WHERE brand_id = ? AND log_hidden = 0 ORDER BY created_at DESC LIMIT ?", (brand_id, limit))
 
 
 def delete_job(job_id):
@@ -213,3 +215,11 @@ def delete_job(job_id):
     with closing(connect()) as c, c:
         c.execute("DELETE FROM job_events WHERE job_id = ?", (job_id,))
         return c.execute("DELETE FROM jobs WHERE id = ?", (job_id,)).rowcount
+
+
+def delete_run_log(job_id):
+    """Delete a run's log. A run that produced a saved 3D plan keeps its row (the plan lives on) but leaves the runs list."""
+    with closing(connect()) as c, c:
+        c.execute("DELETE FROM job_events WHERE job_id = ?", (job_id,))
+        c.execute("UPDATE jobs SET log_hidden = 1 WHERE id = ? AND mode = 'generate' AND status = 'done'", (job_id,))
+        return c.execute("DELETE FROM jobs WHERE id = ? AND NOT (mode = 'generate' AND status = 'done')", (job_id,)).rowcount

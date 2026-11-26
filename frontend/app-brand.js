@@ -94,7 +94,7 @@ async function loadRuns(id) {
   const { runs } = await r.json();
   $('runs').innerHTML = runs.length ? runs.map(x =>
     `<div class="item"><span>${x.mode === 'research' ? 'Research' : esc(x.filename || 'Generate')} <span class="k">· ${x.status}${x.tokens_out ? ' · ' + fmt(x.tokens_out) + ' tok · $' + x.cost_usd.toFixed(2) : ''}</span></span>` +
-    `<span class="acts"><a data-log="${x.id}" data-t="${esc(x.filename || x.mode)}">log (${x.events})</a><a class="rdel" data-del-run="${x.id}" data-fin="${x.mode === 'generate' && x.status === 'done' ? 1 : 0}" title="Delete this run">delete</a></span></div>`).join('')
+    `<span class="acts"><a data-log="${x.id}" data-t="${esc(x.filename || x.mode)}">log (${x.events})</a><a class="rdel" data-del-run="${x.id}" data-fin="${x.mode === 'generate' && x.status === 'done' ? 1 : 0}" title="Delete this log (saved plans are kept)">delete</a></span></div>`).join('')
     : '<div style="color:#8a9a95;font-size:12px">No runs yet.</div>';
 }
 $('logclose').onclick = e => { e.preventDefault(); e.stopPropagation(); $('logbox').open = false; };
@@ -102,12 +102,9 @@ $('runs').addEventListener('click', async e => {
   const d = e.target.closest('a[data-del-run]');
   if (d) {
     if (busy) return;
-    const note = d.dataset.fin === '1' ? 'This run produced a saved 3D plan: deleting it removes that plan too.\n' : '';
-    if (!confirm(note + 'Delete this run and its agent log? The brand\'s fixtures are kept.')) return;
-    const r = await fetch(`/api/plans/${d.dataset.delRun}`, { method: 'DELETE' });
-    if (!r.ok) return say('Could not delete the run.', true);
-    if (activePlan === d.dataset.delRun) { activePlan = null; $('view').src = 'about:blank'; $('view').style.display = 'none'; $('hint').style.display = 'grid'; }
-    say('Run deleted.'); clearLog(''); const b = $('brand').value; loadRuns(b); loadPlans(b); return;
+    const r = await fetch(`/api/jobs/${d.dataset.delRun}/log`, { method: 'DELETE' });
+    if (!r.ok) return say('Could not delete the log.', true);
+    say('Log deleted.'); clearLog(''); const b = $('brand').value; loadRuns(b); loadPlans(b); return;
   }
   const a = e.target.closest('a[data-log]'); if (!a || busy) return;
   const { events } = await (await fetch(`/api/jobs/${a.dataset.log}/log`)).json();
