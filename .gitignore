@@ -21,3 +21,8 @@ shots/
 build/
 dist/
 jobs/
+
+# brand library database + downloaded reference images
+backend/data/*.db
+backend/data/brand_assets/
+backend/node_check/node_modules/

@@ -3,127 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Store3D</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
-</script>
+<title>Store 3D</title>
+<style>
+  :root { --ink:#1d2a2a; --mint:#d8f0e6; --mint2:#2f8f72; --line:#dfe6e3; --bg:#f6f8f7; --warn:#a23d3d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; color:var(--ink); background:var(--bg); height:100vh; display:grid; grid-template-columns: 340px 1fr; }
+  aside { background:#fff; border-right:1px solid var(--line); padding:18px; overflow:auto; display:flex; flex-direction:column; gap:16px; }
+  h1 { font-size:18px; margin:0; letter-spacing:.02em; }
+  h2 { font-size:12px; margin:0 0 6px; text-transform:uppercase; letter-spacing:.08em; color:#5b6f69; }
+  label { display:block; font-size:12px; color:#5b6f69; margin:10px 0 4px; }
+  input[type=text], select { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  #drop { border:1.5px dashed #b9cbc4; border-radius:12px; padding:18px 12px; text-align:center; color:#5b6f69; background:#fafcfb; cursor:pointer; transition:.15s; }
+  #drop:hover, #drop:focus-visible, #drop.over { border-color:var(--mint2); background:var(--mint); color:var(--mint2); outline:none; }
+  #drop .t1 { margin-top:6px; color:var(--ink); } #drop .t1 b { color:var(--mint2); }
+  #drop .t2 { font-size:11px; margin-top:2px; }
+  #picked { display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:#fff; color:var(--mint2); }
+  #picked .meta { flex:1; min-width:0; color:var(--ink); }
+  #pname { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #psize { font-size:11px; color:#5b6f69; }
+  #picked .x { flex:none; padding:2px 8px; background:#fff; color:#5b6f69; border-color:var(--line); }
+  button { font:inherit; padding:9px 12px; border-radius:8px; border:1px solid var(--mint2); background:var(--mint2); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--mint2); }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; margin-top:12px; }
+  .row button { flex:1; }
+  #lib { font-size:12px; }
+  #lib .item { display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid var(--line); gap:6px; }
+  #lib .item span.k { color:#5b6f69; }
+  #lib button { padding:1px 7px; font-size:11px; background:#fff; color:var(--warn); border-color:var(--line); }
+  #plans { display:flex; flex-direction:column; gap:8px; }
+  .plan { display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px; padding:10px 10px 10px 12px; background:#fff; transition:.15s; }
+  .plan:hover { border-color:#b9cbc4; box-shadow:0 2px 8px rgba(30,60,50,.07); }
+  .plan.active { border-color:var(--mint2); background:var(--mint); }
+  .plan .ic { flex:none; color:var(--mint2); display:grid; }
+  .plan .meta { flex:1; min-width:0; cursor:pointer; }
+  .plan .nm { font-weight:600; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .plan .sub { font-size:11px; color:#5b6f69; margin-top:1px; }
+  .plan button { flex:none; padding:5px 8px; font-size:12px; background:#fff; color:var(--mint2); border-color:var(--line); line-height:1; }
+  .plan button.del { color:var(--warn); }
+  .plan button.del:hover { background:#fbeeee; border-color:#e8c4c4; }
+  #lib .empty { color:#8a9a95; }
+  main { display:grid; grid-template-rows: auto 1fr; min-width:0; }
+  #status { padding:10px 18px; background:#fff; border-bottom:1px solid var(--line); min-height:44px; }
+  #banner { font-weight:600; }
+  #banner.err { color:var(--warn); }
+  #logbox { margin-top:6px; }
+  #logbox summary { cursor:pointer; font-size:12px; color:#5b6f69; display:flex; align-items:center; gap:6px; }
+  #logclose { margin-left:auto; padding:1px 8px; font-size:11px; }
+  #runs .item .acts { display:flex; gap:8px; align-items:center; } #runs a.rdel { color:var(--warn); }
+  #log { font:12px/1.4 ui-monospace, monospace; max-height:38vh; overflow:auto; margin-top:6px; background:#fbfcfb; border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+  #log .e { white-space:pre-wrap; word-break:break-word; padding:3px 0; border-bottom:1px dotted var(--line); }
+  #log .e b { display:inline-block; min-width:62px; font-weight:600; }
+  #log .info b { color:#5b6f69; } #log .text b { color:#1d2a2a; } #log .thinking { color:#8a9a95; font-style:italic; }
+  #log .tool b { color:#2b6cb0; } #log .result b { color:var(--mint2); } #log .error b, #log .error { color:var(--warn); }
+  #runs .item { display:flex; justify-content:space-between; gap:6px; padding:5px 0; border-bottom:1px solid var(--line); font-size:12px; }
+  #runs a { color:var(--mint2); cursor:pointer; text-decoration:underline; }
+  #stage { position:relative; background:#ecefed; }
+  iframe { position:absolute; inset:0; width:100%; height:100%; border:0; display:none; }
+  #hint { position:absolute; inset:0; display:grid; place-items:center; color:#8a9a95; text-align:center; padding:30px; }
+  #lib .item .nm { cursor:pointer; flex:1; } #lib .item .nm:hover { color:var(--mint2); text-decoration:underline; }
+  #modal { position:fixed; inset:0; background:rgba(20,30,28,.45); display:grid; place-items:center; z-index:10; padding:20px; }
+  #modal .card { background:#fff; border-radius:14px; width:min(1180px,100%); max-height:86vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  #modal .head { display:flex; justify-content:space-between; gap:12px; padding:14px 16px; border-bottom:1px solid var(--line); align-items:flex-start; }
+  #mtitle { font-weight:600; font-size:15px; } #msub { font-size:12px; color:#5b6f69; margin-top:2px; }
+  #modal .head button { padding:4px 10px; }
+  #mbody { display:flex; min-height:0; flex:1; }
+  #mview { flex:1.1; min-width:0; min-height:420px; border-right:1px solid var(--line); position:relative; }
+  #mframe { position:absolute; inset:0; width:100%; height:100%; border:0; display:block; border-radius:0 0 0 14px; }
+  #mside { flex:1; min-width:0; display:flex; flex-direction:column; }
+  #mused { padding:10px 16px; border-bottom:1px solid var(--line); font-size:12px; } #mused a { color:var(--mint2); cursor:pointer; text-decoration:underline; margin-right:10px; }
+  @media (max-width:800px) { #mbody { flex-direction:column; overflow:auto; } #mview { min-height:300px; border-right:0; border-bottom:1px solid var(--line); } }
+  #mcode { flex:1; margin:0; padding:14px 16px; overflow:auto; font:12px/1.5 ui-monospace, monospace; background:#fbfcfb; border-radius:0 0 14px 14px; white-space:pre-wrap; word-break:break-word; tab-size:2; }
+  .hidden { display:none !important; }
+  @media (max-width: 800px) { body { grid-template-columns:1fr; grid-template-rows:auto 1fr; height:auto; min-height:100vh; } #stage { min-height:70vh; } }
+</style>
 </head>
 <body>
-
-<!-- 1. upload -->
-<main id="upload" class="center">
-  <h1>Store3D</h1>
-  <p class="lead">Turn a store plan (DXF) into a branded 3D store.</p>
-
-  <form id="form" novalidate>
-    <label id="drop" class="drop" tabindex="0">
-      <input id="file" type="file" accept=".dxf" multiple hidden>
-      <span class="drop-title" id="drop-title">Drop a .dxf here, or click to choose</span>
-      <span class="muted" id="drop-sub">Several plans of one store = layout options to compare</span>
-    </label>
-
+<aside>
+  <h1>Store 3D</h1>
+  <section>
+    <h2>1 · Upload</h2>
+    <label>Store plan (.dxf)</label>
+    <div id="drop" tabindex="0" role="button" aria-label="Choose a DXF file">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <div class="t1"><b>Choose a file</b> or drag it here</div>
+      <div class="t2">AutoCAD .dxf · up to 20 MB</div>
+    </div>
+    <div id="picked" class="hidden">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+      <div class="meta"><div id="pname"></div><div id="psize"></div></div>
+      <button id="pclear" type="button" class="x" title="Remove file" aria-label="Remove file">✕</button>
+    </div>
+    <input id="file" type="file" accept=".dxf" hidden>
+    <label for="brand">Brand</label>
+    <select id="brand"></select>
+    <input id="other" type="text" class="hidden" placeholder="New brand name" maxlength="80" style="margin-top:8px">
     <div class="row">
-      <label class="field"><span>Brand hint <span class="muted">(optional)</span></span>
-        <input id="hint" type="text" maxlength="80" placeholder="e.g. Titan Eye+">
-      </label>
-      <label class="field"><span>Brand guidelines <span class="muted">(optional, .txt or .md)</span></span>
-        <input id="guidelines" type="file" accept=".txt,.md,text/plain,text/markdown">
-      </label>
+      <button id="go">Generate 3D</button>
+      <button id="research" class="ghost" title="The agent searches the web for this brand's store images and style, then saves its finishes and reusable parts">Research brand</button>
     </div>
-    <label class="check"><input id="selfcheck" type="checkbox"> Self-check: let Claude review screenshots and fix visible problems <span class="muted">(slower, uses more AI)</span></label>
-
-    <div class="actions">
-      <button id="go" class="primary" type="submit" disabled>Create 3D store</button>
-      <button id="load-btn" type="button" class="link">Load a saved scene.json</button>
-      <input id="load" type="file" accept=".json,application/json" multiple hidden>
-    </div>
-  </form>
-  <p id="ai-note" class="muted" hidden>No AI key is set on the server: fixtures that are not cached appear as labelled boxes.</p>
-</main>
-
-<!-- 2. progress -->
-<main id="progress" class="center" hidden>
-  <div class="spinner" aria-hidden="true"></div>
-  <h2 id="progress-title">Building your store</h2>
-  <ol id="steps" aria-live="polite"></ol>
-  <p class="muted"><span id="elapsed">0</span> s · the first run of a new brand takes about a minute</p>
-</main>
-
-<!-- 3. result -->
-<section id="result" hidden>
-  <header id="bar">
-    <div>
-      <div class="title">Store3D</div>
-      <div class="muted small" id="bar-sub"></div>
-    </div>
-    <div class="tools-row">
-      <nav id="views" role="group" aria-label="Camera view">
-        <button data-view="iso">3D</button><button data-view="top">Plan</button><button data-view="front">Front</button><button data-view="walk">Walk</button>
-      </nav>
-      <select id="walls" aria-label="Walls"><option value="full">Walls: full</option><option value="low">Walls: low</option><option value="hidden">Walls: hidden</option></select>
-      <button id="panel-toggle" class="link" aria-expanded="true">Details</button>
-    </div>
-  </header>
-
-  <section id="options" hidden>
-    <h3>Layout options</h3>
-    <div id="option-list" role="radiogroup" aria-label="Layout options"></div>
-    <details id="compare"><summary>Compare the rules</summary><div class="scroll"><table id="compare-table"></table></div></details>
   </section>
-
-  <div id="stage"></div>
-  <div id="stage-tools">
-    <div class="float tools" role="group" aria-label="Display">
-      <button id="t-labels" type="button" aria-pressed="false">Fixture labels</button>
-      <button id="t-zones" type="button" aria-pressed="true">Zone names</button>
-    </div>
-    <div id="inspect" class="float" aria-live="polite"><span class="muted">Click a fixture to inspect it.</span></div>
-    <div class="float hint" id="hint" hidden>Click the view, then look with the mouse and move with W A S D or the arrow keys. Esc releases the mouse.</div>
-    <div class="float pad" id="pad" hidden>
-      <button class="up" data-k="KeyW" aria-label="Forward">↑</button>
-      <button class="lt" data-k="KeyA" aria-label="Left">←</button>
-      <button class="dn" data-k="KeyS" aria-label="Back">↓</button>
-      <button class="rt" data-k="KeyD" aria-label="Right">→</button>
+  <section>
+    <h2>Saved 3D plans</h2>
+    <div id="plans"><div class="empty" style="color:#8a9a95;font-size:12px">Choose a brand.</div></div>
+  </section>
+  <section>
+    <h2>Runs &amp; agent logs</h2>
+    <div id="runs"><div style="color:#8a9a95;font-size:12px">Choose a brand.</div></div>
+  </section>
+  <section>
+    <h2>Brand library</h2>
+    <div id="lib"><div class="empty">Choose a brand.</div></div>
+  </section>
+</aside>
+<main>
+  <div id="status"><div id="banner">Pick a DXF and a brand. Fixtures the brand already has are reused; only new ones cost agent tokens.</div><details id="logbox"><summary>Agent log <span id="logtitle"></span> <button id="logclose" type="button" class="ghost" title="Close the log" aria-label="Close the log">✕</button></summary><div id="log"></div></details></div>
+  <div id="stage"><div id="hint">The 3D store appears here.</div><iframe id="view" title="3D store"></iframe></div>
+</main>
+<div id="modal" class="hidden" role="dialog" aria-modal="true">
+  <div class="card">
+    <div class="head"><div><div id="mtitle"></div><div id="msub"></div></div>
+      <div><button id="mcopy" class="ghost" type="button">Copy</button> <button id="mclose" class="ghost" type="button" aria-label="Close">✕</button></div></div>
+    <div id="mbody">
+      <div id="mview" class="hidden"><iframe id="mframe" title="3D preview" sandbox="allow-scripts"></iframe></div>
+      <div id="mside"><div id="mused" class="hidden"></div><pre id="mcode"></pre></div>
     </div>
   </div>
-
-  <aside id="panel" aria-label="Store details">
-    <h2 id="brand-name"></h2>
-    <p class="muted" id="brand-sub"></p>
-    <div class="meter" title="How sure Claude is about the brand"><div id="conf-bar"></div></div>
-    <p class="muted" id="conf-text"></p>
-
-    <section id="rules-block" hidden>
-      <h3>Retail rules</h3>
-      <div id="score-block" class="score-block"><strong id="rules-score"></strong><span>rules met</span></div>
-      <p class="muted small">Click a rule to outline the fixtures involved.</p>
-      <ul id="rules" class="rules"></ul>
-      <button id="improve" title="Claude proposes new positions for the movable fixtures; the rules decide what is kept">Suggest a better layout</button>
-    </section>
-
-    <details open><summary>Assumptions <span id="n-assume" class="badge"></span></summary><ul id="assumptions"></ul></details>
-    <details open><summary>Warnings <span id="n-warn" class="badge"></span></summary><ul id="warnings"></ul></details>
-    <details id="sc-block" hidden><summary>Self-check</summary><div id="selfcheck-report"></div></details>
-    <p class="muted" id="usage"></p>
-
-    <div class="actions col">
-      <button id="download" class="primary">Download scene.json</button>
-      <button id="regen" title="Ask Claude again for every fixture (locked designs are kept)">Regenerate designs</button>
-      <button id="again" class="link">Upload another plan</button>
-    </div>
-  </aside>
-</section>
-
-<div id="error" role="alert" hidden>
-  <strong id="error-title"></strong> <span id="error-text"></span>
-  <button id="error-close" class="link" aria-label="Dismiss">×</button>
 </div>
-
-<script type="module" src="app.js"></script>
+<script src="app-brand.js"></script>
 </body>
 </html>

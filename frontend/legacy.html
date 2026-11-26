@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+
+<!-- 1. upload -->
+<main id="upload" class="center">
+  <h1>Store3D</h1>
+  <p class="lead">Turn a store plan (DXF) into a branded 3D store.</p>
+
+  <form id="form" novalidate>
+    <label id="drop" class="drop" tabindex="0">
+      <input id="file" type="file" accept=".dxf" multiple hidden>
+      <span class="drop-title" id="drop-title">Drop a .dxf here, or click to choose</span>
+      <span class="muted" id="drop-sub">Several plans of one store = layout options to compare</span>
+    </label>
+
+    <div class="row">
+      <label class="field"><span>Brand hint <span class="muted">(optional)</span></span>
+        <input id="hint" type="text" maxlength="80" placeholder="e.g. Titan Eye+">
+      </label>
+      <label class="field"><span>Brand guidelines <span class="muted">(optional, .txt or .md)</span></span>
+        <input id="guidelines" type="file" accept=".txt,.md,text/plain,text/markdown">
+      </label>
+    </div>
+    <label class="check"><input id="selfcheck" type="checkbox"> Self-check: let Claude review screenshots and fix visible problems <span class="muted">(slower, uses more AI)</span></label>
+
+    <div class="actions">
+      <button id="go" class="primary" type="submit" disabled>Create 3D store</button>
+      <button id="load-btn" type="button" class="link">Load a saved scene.json</button>
+      <input id="load" type="file" accept=".json,application/json" multiple hidden>
+    </div>
+  </form>
+  <p id="ai-note" class="muted" hidden>No AI key is set on the server: fixtures that are not cached appear as labelled boxes.</p>
+</main>
+
+<!-- 2. progress -->
+<main id="progress" class="center" hidden>
+  <div class="spinner" aria-hidden="true"></div>
+  <h2 id="progress-title">Building your store</h2>
+  <ol id="steps" aria-live="polite"></ol>
+  <p class="muted"><span id="elapsed">0</span> s · the first run of a new brand takes about a minute</p>
+</main>
+
+<!-- 3. result -->
+<section id="result" hidden>
+  <header id="bar">
+    <div>
+      <div class="title">Store3D</div>
+      <div class="muted small" id="bar-sub"></div>
+    </div>
+    <div class="tools-row">
+      <nav id="views" role="group" aria-label="Camera view">
+        <button data-view="iso">3D</button><button data-view="top">Plan</button><button data-view="front">Front</button><button data-view="walk">Walk</button>
+      </nav>
+      <select id="walls" aria-label="Walls"><option value="full">Walls: full</option><option value="low">Walls: low</option><option value="hidden">Walls: hidden</option></select>
+      <button id="panel-toggle" class="link" aria-expanded="true">Details</button>
+    </div>
+  </header>
+
+  <section id="options" hidden>
+    <h3>Layout options</h3>
+    <div id="option-list" role="radiogroup" aria-label="Layout options"></div>
+    <details id="compare"><summary>Compare the rules</summary><div class="scroll"><table id="compare-table"></table></div></details>
+  </section>
+
+  <div id="stage"></div>
+  <div id="stage-tools">
+    <div class="float tools" role="group" aria-label="Display">
+      <button id="t-labels" type="button" aria-pressed="false">Fixture labels</button>
+      <button id="t-zones" type="button" aria-pressed="true">Zone names</button>
+    </div>
+    <div id="inspect" class="float" aria-live="polite"><span class="muted">Click a fixture to inspect it.</span></div>
+    <div class="float hint" id="hint" hidden>Click the view, then look with the mouse and move with W A S D or the arrow keys. Esc releases the mouse.</div>
+    <div class="float pad" id="pad" hidden>
+      <button class="up" data-k="KeyW" aria-label="Forward">↑</button>
+      <button class="lt" data-k="KeyA" aria-label="Left">←</button>
+      <button class="dn" data-k="KeyS" aria-label="Back">↓</button>
+      <button class="rt" data-k="KeyD" aria-label="Right">→</button>
+    </div>
+  </div>
+
+  <aside id="panel" aria-label="Store details">
+    <h2 id="brand-name"></h2>
+    <p class="muted" id="brand-sub"></p>
+    <div class="meter" title="How sure Claude is about the brand"><div id="conf-bar"></div></div>
+    <p class="muted" id="conf-text"></p>
+
+    <section id="rules-block" hidden>
+      <h3>Retail rules</h3>
+      <div id="score-block" class="score-block"><strong id="rules-score"></strong><span>rules met</span></div>
+      <p class="muted small">Click a rule to outline the fixtures involved.</p>
+      <ul id="rules" class="rules"></ul>
+      <button id="improve" title="Claude proposes new positions for the movable fixtures; the rules decide what is kept">Suggest a better layout</button>
+    </section>
+
+    <details open><summary>Assumptions <span id="n-assume" class="badge"></span></summary><ul id="assumptions"></ul></details>
+    <details open><summary>Warnings <span id="n-warn" class="badge"></span></summary><ul id="warnings"></ul></details>
+    <details id="sc-block" hidden><summary>Self-check</summary><div id="selfcheck-report"></div></details>
+    <p class="muted" id="usage"></p>
+
+    <div class="actions col">
+      <button id="download" class="primary">Download scene.json</button>
+      <button id="regen" title="Ask Claude again for every fixture (locked designs are kept)">Regenerate designs</button>
+      <button id="again" class="link">Upload another plan</button>
+    </div>
+  </aside>
+</section>
+
+<div id="error" role="alert" hidden>
+  <strong id="error-title"></strong> <span id="error-text"></span>
+  <button id="error-close" class="link" aria-label="Dismiss">×</button>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

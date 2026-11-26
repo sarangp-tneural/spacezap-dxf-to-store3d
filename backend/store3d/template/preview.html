@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#eef1ef;font:12px/1.4 system-ui,sans-serif;color:#1d2a2a}
+  #app{position:fixed;inset:0}
+  #hud{position:fixed;left:10px;bottom:10px;right:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:rgba(255,255,255,.9);border-radius:10px;padding:8px 12px;z-index:2}
+  #hud label{display:flex;align-items:center;gap:6px} #hud input[type=range]{width:110px}
+  #msg{position:fixed;top:10px;left:10px;right:10px;z-index:2;color:#a23d3d;background:rgba(255,255,255,.92);border-radius:8px;padding:6px 10px;display:none}
+  .lbl{font-size:10px;padding:2px 6px;border-radius:9px;background:rgba(255,255,255,.88);color:#5a3a44;border:1px solid rgba(200,140,155,.5);white-space:nowrap;pointer-events:none}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div><div id="msg"></div>
+<div id="hud"><span id="title"></span><span id="sizes"></span></div>
+<script type="module">
+/*@MODULE@*/
+</script>
+</body>
+</html>

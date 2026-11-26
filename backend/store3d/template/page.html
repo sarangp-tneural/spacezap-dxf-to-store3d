@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+  :root{--accent:{{ACCENT}};--accent2:{{ACCENT2}};--ink:#3b2f33}
+  html,body{margin:0;height:100%;overflow:hidden;background:#efe8e4;font-family:"Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+  #app{position:fixed;inset:0}
+  #hud{position:fixed;top:14px;left:14px;background:rgba(255,255,255,.88);backdrop-filter:blur(6px);border-radius:12px;padding:12px 14px;box-shadow:0 4px 18px rgba(80,40,50,.12);max-width:270px;font-size:12px;line-height:1.45;z-index:2}
+  #hud h1{margin:0 0 2px;font:600 20px Georgia,serif;letter-spacing:.18em;color:var(--accent)}
+  #hud .sub{color:#8a6f76;margin-bottom:8px}
+  #hud .row{display:flex;align-items:center;gap:7px}
+  #hud .sw{width:11px;height:11px;border-radius:3px;border:1px solid rgba(0,0,0,.12)}
+  #hud .n{margin-left:auto;color:#8a6f76}
+  #btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+  #btns button{border:1px solid #d9b8bf;background:#fff;color:#5a3a44;border-radius:14px;padding:4px 10px;font-size:11px;cursor:pointer}
+  #btns button.on{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  .lbl{font-size:10px;padding:2px 6px;border-radius:9px;background:rgba(255,255,255,.85);color:#5a3a44;border:1px solid rgba(200,140,155,.5);white-space:nowrap;pointer-events:none}
+  #tip{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);font-size:11px;color:#8a6f76;background:rgba(255,255,255,.7);padding:4px 10px;border-radius:10px;z-index:2}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud">
+  <h1>{{BRAND}}</h1>
+  <div class="sub">{{SUB}}<br><span id="dims"></span></div>
+  <div id="legend"></div>
+  <div id="btns">
+    <button data-v="front">Entrance view</button>
+    <button data-v="top">Plan view</button>
+    <button data-v="iso">Overview</button>
+    <button id="bLabels" class="on">Labels</button>
+    <button id="bWalls" class="on">Full-height walls</button>
+  </div>
+</div>
+<div id="tip">Drag to orbit · right-drag to pan · scroll to zoom</div>
+<script type="module">
+/*@MODULE@*/
+</script>
+</body>
+</html>

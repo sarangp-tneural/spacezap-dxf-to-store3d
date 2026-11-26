@@ -125,9 +125,10 @@ def create_router(config=None, client=None):
                             self_check=self_check, progress=progress)
 
     @router.post("/agent/run")
-    async def agent_run(file: UploadFile = File(...), brand: str = Form("")):
-        """Agent mode: Claude Agent SDK writes the whole 3D page itself. Streams NDJSON progress, then {"type":"result","url"}."""
-        from . import agent
+    async def agent_run(file: UploadFile = File(...), brand: str = Form(""), brand_id: str = Form("")):
+        """Generate the 3D page. Reuses the brand's saved fixtures; the agent builds only the missing ones.
+        `brand_id` = an existing brand; `brand` = a name (created if new). Streams NDJSON: progress..., result {url, summary}."""
+        from . import agent, db
         name = os.path.basename(file.filename or "")
         if not name.lower().endswith(".dxf"):
             return error(400, "not_a_dxf", f"{name!r} is not a .dxf file")
@@ -138,9 +139,12 @@ def create_router(config=None, client=None):
             load_doc(data)
         except DxfError as err:
             return error(400, err.code, str(err))
-        job_id = agent.new_job(data)
-        gen = agent.run_job(job_id, brand.strip()[:80])
-        return StreamingResponse((json.dumps(e) + "\n" for e in gen), media_type="application/x-ndjson")
+        record = db.get_brand(brand_id) if brand_id else None
+        if record is None:
+            if not brand.strip():
+                return error(400, "no_brand", "choose a brand, or type a new one")
+            record = db.create_brand(brand)
+        return StreamingResponse((json.dumps(e) + "\n" for e in agent.generate(record["id"], data, name)), media_type="application/x-ndjson")
 
     @router.get("/agent/{job_id}/store3d.html")
     def agent_result(job_id: str):
@@ -150,6 +154,120 @@ def create_router(config=None, client=None):
         if path is None or not path.exists():
             return error(404, "not_found", "no such result")
         return FileResponse(path, media_type="text/html")
+
+    @router.get("/brands")
+    def brands_list():
+        from . import db
+        return {"brands": db.list_brands()}
+
+    @router.post("/brands")
+    def brands_create(name: str = Body(..., embed=True)):
+        """'Other...' in the dropdown: create the brand (or return it if it exists)."""
+        from . import db
+        try:
+            record = db.create_brand(name)
+        except ValueError as err:
+            return error(400, "bad_brand", str(err))
+        return {"id": record["id"], "name": record["name"]}
+
+    @router.get("/brands/{brand_id}/library")
+    def brand_library(brand_id: str):
+        from . import db
+        record = db.get_brand(brand_id)
+        if record is None:
+            return error(404, "not_found", "no such brand")
+        fixtures = [{k: v for k, v in f.items() if k != "builder_js"} | {"lines": f["builder_js"].count("\n") + 1}
+                    for f in db.get_fixtures(brand_id).values()]
+        comps = [{"id": c["id"], "kind": c["kind"], "name": c["name"], "shared": c["brand_id"] is None, "lines": c["js"].count("\n") + 1}
+                 for c in db.get_components(brand_id)]
+        return {"brand": {"id": record["id"], "name": record["name"], "profile": record["profile"]}, "fixtures": fixtures, "components": comps}
+
+    @router.get("/brands/{brand_id}/fixtures/{block_key}")
+    def brand_fixture(brand_id: str, block_key: str):
+        from . import db
+        row = db.get_fixtures(brand_id).get(block_key)
+        return row if row else error(404, "not_found", "no such fixture")
+
+    @router.delete("/brands/{brand_id}/fixtures/{block_key}")
+    def brand_fixture_delete(brand_id: str, block_key: str):
+        """Delete a saved fixture; the next run of a plan using that block regenerates it."""
+        from . import db
+        return {"deleted": db.delete_fixture(brand_id, block_key)}
+
+    @router.get("/components/{component_id}")
+    def component_get(component_id: int, brand_id: str = ""):
+        from . import db, preview
+        row = db.get_component(component_id)
+        if not row:
+            return error(404, "not_found", "no such component")
+        row["previewable"] = row["kind"] != "helper"
+        row["used_by"] = preview.used_by(row["brand_id"] or brand_id, row) if row["kind"] == "helper" else []
+        return row
+
+    @router.get("/brands/{brand_id}/preview/fixture/{block_key}")
+    def preview_fixture(brand_id: str, block_key: str):
+        """A small 3D page of one saved fixture, with length / depth sliders."""
+        from fastapi.responses import HTMLResponse
+        from . import db, preview
+        brand, row = db.get_brand(brand_id), db.get_fixtures(brand_id).get(block_key)
+        if not brand or not row:
+            return error(404, "not_found", "no such fixture")
+        return HTMLResponse(preview.fixture_page(brand, row))
+
+    @router.get("/brands/{brand_id}/preview/component/{component_id}")
+    def preview_component(brand_id: str, component_id: int):
+        """The finishes (materials / floor) or the shopfront of a brand in 3D. Helpers have no picture: see used_by."""
+        from fastapi.responses import HTMLResponse
+        from . import db, preview
+        brand, comp = db.get_brand(brand_id), db.get_component(component_id)
+        if not brand or not comp or comp["kind"] == "helper":
+            return error(404, "not_found", "nothing to preview")
+        return HTMLResponse(preview.component_page(brand, comp))
+
+    @router.delete("/components/{component_id}")
+    def component_delete(component_id: int):
+        from . import db
+        return {"deleted": db.delete_component(component_id)}
+
+    @router.post("/brands/{brand_id}/research")
+    def brand_research(brand_id: str):
+        """Agent studies the brand's real stores on the web, saves its profile + reusable components. Streams NDJSON."""
+        from . import agent, db
+        if db.get_brand(brand_id) is None:
+            return error(404, "not_found", "no such brand")
+        return StreamingResponse((json.dumps(e) + "\n" for e in agent.research(brand_id)), media_type="application/x-ndjson")
+
+    @router.get("/brands/{brand_id}/plans")
+    def brand_plans(brand_id: str):
+        """Saved 3D pages of this brand (one per finished run); open each at /api/agent/{id}/store3d.html."""
+        import os as _os
+        from . import agent, db
+        plans = [p for p in db.list_plans(brand_id) if (agent.result_path(p["id"]) or _os.devnull) and agent.result_path(p["id"]).exists()]
+        return {"plans": [p | {"url": f"/api/agent/{p['id']}/store3d.html"} for p in plans]}
+
+    @router.delete("/plans/{job_id}")
+    def plan_delete(job_id: str):
+        """Delete a saved 3D plan (page, DXF copy and log). The brand's fixtures are untouched."""
+        from . import agent
+        return {"deleted": agent.delete_plan(job_id)} if agent.result_path(job_id) else error(400, "bad_id", "not a plan id")
+
+    @router.get("/brands/{brand_id}/runs")
+    def brand_runs(brand_id: str):
+        from . import db
+        return {"runs": db.list_runs(brand_id)}
+
+    @router.get("/jobs/{job_id}/log")
+    def job_log(job_id: str):
+        """The saved log of one run: what the agent said, which tools it called with what, and what came back."""
+        from . import db
+        job = db.get_job(job_id)
+        return {"job": job, "events": db.get_events(job_id)} if job else error(404, "not_found", "no such job")
+
+    @router.get("/jobs/{job_id}")
+    def job_status(job_id: str):
+        from . import db
+        job = db.get_job(job_id)
+        return job if job else error(404, "not_found", "no such job")
 
     @router.get("/health")
     def health():
