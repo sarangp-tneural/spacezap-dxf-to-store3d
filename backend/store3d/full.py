@@ -62,6 +62,7 @@ WORKFLOW
    problem it reports and call it again. Stop when it says OK (read any WARNING); then answer with two lines on what you built. A WARNING in an OK reply is a hint to judge, not an error.
 
 PAGE REQUIREMENTS
+{{CONTRACT}}
 - Single file, vanilla JS in one <script type="module">. Use exactly this import map and three.js r160, nothing else from the
   network (no images, fonts or models): {IMPORTMAP}
   Start the module with `import * as THREE from 'three';` and import OrbitControls / CSS2DRenderer / RoomEnvironment from
@@ -70,15 +71,15 @@ PAGE REQUIREMENTS
   plan extents. A plan rotation of θ degrees (counter-clockwise) is mesh.rotation.y = θ in radians. Rotation / mirror of block
   inserts matter: fixtures must face the customer area, wall units stand with their back to the wall.
 - Build the whole shell from the drawing: floor, walls with real thickness and height (about 3 m), the glass shopfront and
-  entrance door where the plan has them, columns, partitions, back-of-house rooms, ceiling (not drawn from above: show it
-  only in a walk-through view or keep it open so the plan is visible), ceiling lights / spots, skirting, signage with the
+  entrance door where the plan has them, columns, partitions, back-of-house rooms, ceiling (a slab with cove light and spots;
+  it goes in the ceiling group, the panel hides it from above), ceiling lights / spots, skirting, signage with the
   brand name over the entrance in the brand's real style.
 - Every fixture from the plan, in its exact footprint, orientation and a realistic height, designed to look like THIS brand's
   fixtures (wall bays, tables, plinths, counters, cash desk, seating, mirrors, shelves) with believable merchandise on and in
   them. Name each fixture type once as a function and instance it; use shared geometries / materials / InstancedMesh so the
   page stays smooth (target < 400 draw calls). Different block types must look different.
-- Add small CSS2D labels for sections / key fixtures, orbit controls with sensible limits, a top-down and a "walk in from the
-  entrance" camera button, soft shadows, good exposure (ACES tone mapping, sRGB), a clean minimal UI (brand name, hints).
+- Add small CSS2D labels for sections / key fixtures (see the contract for the groups), OrbitControls, soft shadows and good
+  exposure (ACES tone mapping, sRGB).
 - It must work offline from the file once three.js loads, never throw, and handle a window resize.
 
 CHECK_PAGE tells you the model's size against the plan (a model much smaller or larger than the plan, or with few meshes,
@@ -112,8 +113,24 @@ def research_text(n_new, n_old, use_web):
     return " ".join(parts)
 
 
+CONTRACT = """VIEWER CONTRACT. The app adds the control panel itself (Overview / Plan view / Entrance / Walk-through buttons and on-off
+switches for fixture labels, zone names, walls and ceiling, in the brand's colours), so:
+- Do NOT create any buttons, menus, toggles or camera shortcuts, and no controls hint text. Your only on-screen overlay is a small
+  brand title block at the top-LEFT (a div, pointer-events:none). The panel sits at the top-right.
+- Render continuously (requestAnimationFrame loop or renderer.setAnimationLoop): the panel moves the camera and the OrbitControls.
+- Keep the CSS2DRenderer label layer at position:absolute; inset:0; pointer-events:none so it never blocks the mouse.
+- Put ALL wall / column / partition meshes of the shell under one THREE.Group, every fixture label (CSS2DObject) under a second
+  group, every zone / section name label under a third, and the ceiling slab, cove and ceiling lights under a fourth. Add all four
+  groups to the scene. Never change their visibility yourself (the panel manages them; the ceiling starts visible).
+- At the end of your script set exactly:
+  window.STORE3D = { scene, camera, controls, renderer,
+    bounds: { minX, maxX, minZ, maxZ },   // the store floor in metres, three coordinates
+    entrance: { position: [x, 0, z], direction: [dx, dz] },   // main door at floor level; direction = unit vector from the door INTO the store
+    groups: { walls, fixtureLabels, zoneLabels, ceiling } };   // controls = your OrbitControls instance"""
+
+
 def system_prompt(n_new=0, n_old=0, use_web=False):
-    return SYSTEM_TEMPLATE.replace("{RESEARCH}", research_text(n_new, n_old, use_web))
+    return SYSTEM_TEMPLATE.replace("{RESEARCH}", research_text(n_new, n_old, use_web)).replace("{CONTRACT}", CONTRACT)
 
 
 # ------------------------------------------------------------------ the plan dump (code only)
@@ -258,6 +275,29 @@ class StubRenderer { constructor() { this.domElement = deep(); this.shadowMap = 
 class StubPMREM { constructor() {} fromScene() { return { texture: new REAL.Texture() }; } fromEquirectangular() { return { texture: new REAL.Texture() }; } compileEquirectangularShader() {} dispose() {} }
 class TrackedScene extends REAL.Scene { constructor() { super(); scenes.push(this); } }
 const THREE = { ...REAL, WebGLRenderer: StubRenderer, PMREMGenerator: StubPMREM, Scene: TrackedScene };
+const contract = () => {
+  const S = globalThis.STORE3D, problems = [], warnings = [], num = v => Number.isFinite(v);
+  if (!S) return { problems: ['window.STORE3D is not set: end your script with window.STORE3D = { scene, camera, controls, renderer, bounds, entrance, groups } (see the VIEWER CONTRACT)'], warnings };
+  if (!S.scene || !S.scene.isScene) problems.push('STORE3D.scene must be your THREE.Scene');
+  if (!S.camera || !S.camera.isCamera) problems.push('STORE3D.camera must be your camera');
+  if (!S.controls || !S.controls.target || typeof S.controls.update !== 'function') problems.push('STORE3D.controls must be your OrbitControls');
+  if (!S.renderer) problems.push('STORE3D.renderer is missing');
+  const b = S.bounds, okB = b && [b.minX, b.maxX, b.minZ, b.maxZ].every(num) && b.maxX > b.minX && b.maxZ > b.minZ;
+  if (!okB) problems.push('STORE3D.bounds must be {minX, maxX, minZ, maxZ} in metres with max > min');
+  const e = S.entrance, p = e && e.position, d = e && e.direction;
+  if (!Array.isArray(p) || p.length < 3 || !p.every(num)) problems.push('STORE3D.entrance.position must be [x, y, z] in metres');
+  else if (okB && Math.hypot(Math.max(b.minX - p[0], 0, p[0] - b.maxX), Math.max(b.minZ - p[2], 0, p[2] - b.maxZ)) > 3) warnings.push('the entrance position is more than 3 m outside the bounds: check it');
+  if (!Array.isArray(d) || d.length < 2 || !d.every(num) || Math.hypot(d[0], d[1]) < 0.5) problems.push('STORE3D.entrance.direction must be [dx, dz], a unit vector from the door into the store');
+  for (const k of ['walls', 'fixtureLabels', 'zoneLabels', 'ceiling']) {
+    const g = S.groups && S.groups[k];
+    if (!g || !g.isObject3D) { problems.push(`STORE3D.groups.${k} is missing`); continue; }
+    let n = 0; g.traverse(o => { if (o !== g) n++; });
+    if (!n) (k === 'zoneLabels' ? warnings : problems).push(`STORE3D.groups.${k} is empty`);
+    let inScene = false; g.traverseAncestors(a => { if (a === S.scene) inScene = true; });
+    if (!inScene) problems.push(`STORE3D.groups.${k} is not added to the scene`);
+  }
+  return { problems, warnings };
+};
 const report = () => {
   let best = null;
   for (const s of scenes) { s.updateMatrixWorld(true); let meshes = 0, instanced = 0; const lights = [];
@@ -265,7 +305,7 @@ const report = () => {
     const b = new REAL.Box3(); s.traverse(o => { if (o.isMesh && !o.userData.noBounds) b.expandByObject(o); });
     const r = { meshes, instanced, lights: lights.length, min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z] };
     if (!best || meshes > best.meshes) best = r; }
-  console.log('@@' + JSON.stringify({ errors, scene: best, frames }));
+  console.log('@@' + JSON.stringify({ errors, scene: best, frames, contract: contract() }));
 };
 process.on('uncaughtException', e => { errors.push(String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); });
 process.on('unhandledRejection', e => { errors.push('rejection: ' + String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); });
@@ -289,6 +329,9 @@ def check_html(html, extents):
         return False, 'no <script type="module"> found'
     if not re.search(r"import\s+\*\s+as\s+THREE\s+from\s+['\"]three['\"]\s*;?", module):
         return False, "the module must contain: import * as THREE from 'three';"
+    if re.search(r"<button\b|createElement\(\s*['\"]button|<select\b|<input\b", html, re.I):
+        return False, ("the page draws its own buttons / inputs: remove them. The app adds the standard control panel (views and "
+                       "on-off switches); follow the VIEWER CONTRACT.")
     notes = []
     if re.search(r"https?://(?!cdn\.jsdelivr\.net/npm/three@0\.160\.0)[^\s'\"`)]+\.(png|jpe?g|webp|gif|glb|gltf|hdr|woff2?)", module, re.I):
         notes.append("the page loads an external image / model / font: remove it; build textures with canvas")
@@ -318,9 +361,12 @@ def check_html(html, extents):
     scene = res["scene"]
     if not scene or scene["meshes"] == 0:
         return False, "the scene has no meshes (is everything added to the THREE.Scene?)"
+    contract = res.get("contract") or {"problems": [], "warnings": []}
+    if contract["problems"]:
+        return False, "VIEWER CONTRACT not met: " + " | ".join(contract["problems"])[:1200]
     w, h, d = (scene["max"][i] - scene["min"][i] for i in range(3))
     msg = f"{scene['meshes']} meshes ({scene['instanced']} instances), {scene['lights']} lights, model {w:.1f} x {d:.1f} m, {h:.1f} m high"
-    problems = list(notes)
+    problems = list(notes) + list(contract["warnings"])
     if extents:
         pw, pd = (extents[2] - extents[0]) / 1000, (extents[3] - extents[1]) / 1000
         msg += f"; plan extents {pw:.1f} x {pd:.1f} m"

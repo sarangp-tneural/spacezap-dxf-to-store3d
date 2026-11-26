@@ -151,12 +151,16 @@ def create_router(config=None, client=None):
 
     @router.get("/agent/{job_id}/store3d.html")
     def agent_result(job_id: str):
-        from fastapi.responses import FileResponse
-        from . import agent
+        from fastapi.responses import HTMLResponse
+        from . import agent, db, viewer_panel
         path = agent.result_path(job_id)
         if path is None or not path.exists():
             return error(404, "not_found", "no such result")
-        return FileResponse(path, media_type="text/html")
+        html = path.read_text(encoding="utf-8")
+        job = db.get_job(job_id)
+        brand = db.get_brand(job["brand_id"]) if job and job.get("brand_id") else None
+        # Full quality pages get the standard control panel here (not stored in the file); other pages are served as they are
+        return HTMLResponse(viewer_panel.inject(html, brand["profile"] if brand else None), headers={"Cache-Control": "no-store"})
 
     @router.get("/brands")
     def brands_list():
