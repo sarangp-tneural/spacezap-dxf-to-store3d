@@ -68,7 +68,8 @@ async function loadPhotos(id) {
   if (!r.ok) return;
   const { images, max } = await r.json();
   $('photos').innerHTML = images.length ? images.map(i =>
-    `<div class="ph"><img src="${esc(i.url)}" alt="${esc(i.name)}" title="${esc(i.name)}" loading="lazy" data-full="${esc(i.url)}">` +
+    `<div class="ph"><img src="${esc(i.url)}" alt="${esc(i.name)}" title="${esc(i.name)}${i.studied ? ' (studied: its look is in the brand profile)' : ' (new: will be studied on the next run)'}" loading="lazy" data-full="${esc(i.url)}">` +
+    (i.studied ? '<span class="tick">✓ studied</span>' : '') +
     `<button type="button" data-del-photo="${esc(i.id)}" title="Remove" aria-label="Remove photo">✕</button></div>`).join('')
     : '<div class="empty" style="color:#8a9a95;font-size:12px">No photos yet.</div>';
   $('addphotos').disabled = images.length >= max;
@@ -81,8 +82,14 @@ $('photofile').onchange = async () => {
   const brandId = await resolveBrand(); if (!brandId) return;
   const fd = new FormData(); files.forEach(f => fd.append('files', f));
   const r = await fetch(`/api/brands/${encodeURIComponent(brandId)}/images`, { method: 'POST', body: fd });
-  if (!r.ok) say((await r.json().catch(() => ({}))).error?.message || 'could not add the photos', true);
-  else say(`Added ${files.length} photo${files.length === 1 ? '' : 's'} to the library.`);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) say(j.error?.message || 'could not add the photos', true);
+  else {
+    const bad = j.rejected || [];
+    const ok = `Added ${j.added} photo${j.added === 1 ? '' : 's'}.`;
+    if (bad.length) { say(`${ok} Problem with ${bad.length}: ` + bad.map(b => `${b.name} (${b.message})`).join('; '), true); bad.forEach(b => logLine('error', `${b.name}: ${b.message}`)); }
+    else say(ok + ' New photos are studied on the next Full quality run.');
+  }
   loadPhotos(brandId);
 };
 $('photos').addEventListener('click', async e => {
@@ -300,7 +307,7 @@ async function stream(url, init, onEvent) {
 
 function summaryText(s) {
   if (s.warning) return '⚠ ' + s.warning;
-  if (s.full) return `Full quality · ${s.checks} checks · kit: ${s.kit_saved || 0} saved, ${s.kit_reused || 0} reused · ${fmt(s.tokens_out)} output tokens · $${s.cost_usd.toFixed(2)}`;
+  if (s.full) return `Full quality · ${s.checks} checks · kit: ${s.kit_saved || 0} saved, ${s.kit_reused || 0} reused · ${s.photos_new || 0} new photo(s) · web ${s.web ? 'on' : 'off'} · ${fmt(s.tokens_out)} output tokens · $${s.cost_usd.toFixed(2)}`;
   const bits = [`${s.reused_blocks} fixture types reused`, `${s.generated_blocks} generated`];
   bits.push(s.tokens_out ? `${fmt(s.tokens_out)} output tokens · $${s.cost_usd.toFixed(2)}` : 'no agent tokens used');
   if (s.fallback_blocks?.length) bits.push(`${s.fallback_blocks.length} shown as plain boxes (${s.fallback_blocks.join(', ')})`);
@@ -313,7 +320,7 @@ async function generate(full) {
   setBusy(true); clearLog('this run'); $('logbox').open = true; say(full ? 'Starting full quality (several minutes)…' : 'Starting…');
   try {
     const brandId = await resolveBrand(); if (!brandId) return;
-    const fd = new FormData(); fd.append('file', file); fd.append('brand_id', brandId); if (full) fd.append('full', 'true');
+    const fd = new FormData(); fd.append('file', file); fd.append('brand_id', brandId); if (full) { fd.append('full', 'true'); if ($('optweb').checked) fd.append('web', 'true'); if ($('optrestudy').checked) fd.append('restudy', 'true'); }
     await stream('/api/agent/run', { method: 'POST', body: fd }, ev => {
       if (ev.type === 'progress') progress(ev);
       if (ev.type === 'error') say(ev.message, true);

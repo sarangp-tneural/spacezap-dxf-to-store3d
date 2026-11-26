@@ -372,6 +372,8 @@ def research(brand_id):
                   f"recurring shop-fit pieces (e.g. wall display bay, glass counter, cash desk) that later fixtures can call. "
                   f"Components are saved to the database and reused for every {brand['name']} store.")
         usage = asyncio.run(_run_agent(prompt, lib, emit, cancel, builtin=("WebSearch", "WebFetch", "Read")))
+        if refs and not cancel.is_set():
+            images.mark_studied(brand_id, [p.name for p in refs])         # Full quality will not read them again
         summary = {"components": lib.saved_components, **usage}
         db.update_job(job_id, status="cancelled" if cancel.is_set() else "done", tokens_in=usage["tokens_in"], tokens_out=usage["tokens_out"],
                       cost_usd=usage["cost_usd"], message=json.dumps(summary), finished_at=time.time())

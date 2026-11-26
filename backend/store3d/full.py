@@ -23,7 +23,7 @@ from ezdxf import bbox as ezbbox
 from . import agent, db, images
 from .fixture_check import CHECK_DIR
 from .inventory import build_inventory, clean
-from .parse import entity_text, load_doc, unit_scale
+from .parse import build_geometry, entity_text, load_doc, parse_dxf, unit_scale
 
 MAX_TURNS = int(os.environ.get("FULL_MAX_TURNS", "120"))
 BUDGET_USD = float(os.environ.get("FULL_MAX_BUDGET_USD", "8"))
@@ -89,14 +89,31 @@ Keep your chat replies short; the work is the page."""
 
 WEB_TEXT = ("Use WebSearch / WebFetch to read ABOUT the brand (text only: store concept, palette, materials, lighting, signage, fixture "
             "styles, merchandise); do not search for or download images. A few searches are enough; do not loop.")
-RESEARCH_REFS = ("The user supplied reference photos of the brand's store(s) in the folder refs/. Read EVERY one of them and design "
-                 "from what you see in them (colours, materials, fixture shapes, lighting, signage); they are the source of truth for "
-                 "the look. " + WEB_TEXT)
-RESEARCH_NONE = ("There are no reference photos. " + WEB_TEXT + " Add the saved brand notes (if any) and your own knowledge of the brand.")
+NO_WEB = "You have no web access: the saved brand notes, the brand kit and the photos are what you have."
+NOTES_RULE = ("Save what you learned about the look with save_brand_profile (notes = the FULL merged text, replacing the old notes, "
+              "at most 1800 characters, under these headings: Materials, Floor, Ceiling and lighting, Fixtures, Signage, Merchandise). "
+              "Later runs rely on those notes and will not look at these photos again.")
+STUDIED_NOTE = ("Photos studied in earlier runs are already summarised in the saved brand notes: do not ask for them again.")
 
 
-def system_prompt(use_refs):
-    return SYSTEM_TEMPLATE.replace("{RESEARCH}", RESEARCH_REFS if use_refs else RESEARCH_NONE)
+def research_text(n_new, n_old, use_web):
+    """The 'research' step of the system prompt. n_new = photos to study now, n_old = photos already studied."""
+    parts = []
+    if n_new:
+        parts.append(f"The user's NEW reference photo(s) of the brand's store(s) are in the folder refs/: Read EVERY one of them and learn "
+                     f"the look (colours, materials, fixture shapes, lighting, signage); they are the source of truth for the look. {NOTES_RULE}")
+        if n_old:
+            parts.append(STUDIED_NOTE)
+    elif n_old:
+        parts.append("The brand's photos were studied in earlier runs: " + STUDIED_NOTE + " Do not re-read photos; use the saved notes and the kit.")
+    else:
+        parts.append("There are no reference photos for this brand.")
+    parts.append(WEB_TEXT if use_web else NO_WEB)
+    return " ".join(parts)
+
+
+def system_prompt(n_new=0, n_old=0, use_web=False):
+    return SYSTEM_TEMPLATE.replace("{RESEARCH}", research_text(n_new, n_old, use_web))
 
 
 # ------------------------------------------------------------------ the plan dump (code only)
@@ -190,14 +207,29 @@ def dump_plan(doc):
         except (ezdxf.DXFError, ValueError, TypeError, AttributeError):
             pass
         blocks[blk.name] = info
-    extents = [min(allx), min(ally), max(allx), max(ally)] if allx else None
-    return {"units": "mm", "warnings": warnings, "model_extents_hint": extents, "shapes_not_listed": cut,
-            "layers": layers, "blocks": blocks}
+    raw = [min(allx), min(ally), max(allx), max(ally)] if allx else None
+    return {"units": "mm", "warnings": warnings, "raw_extents": raw, "store_outline_mm": store_outline_size(doc),
+            "shapes_not_listed": cut, "layers": layers, "blocks": blocks}
+
+
+def store_outline_size(doc):
+    """[width, depth] mm of the store outline as the reader finds it (layer-name keywords): excludes title blocks and sheet borders.
+    None if nothing was found."""
+    try:
+        geo = build_geometry(parse_dxf(doc, None), None, None)
+        w, d = geo["size"]
+        return [round(w), round(d)] if w > 0 and d > 0 else None
+    except Exception:
+        return None
 
 
 def plan_extents(plan):
-    """[x0, y0, x1, y1] mm of the store: the wall-ish extents hint, else None."""
-    return plan.get("model_extents_hint")
+    """[0, 0, w, d] mm: the store outline's size when the reader found it, else the extents of everything in the file."""
+    size = plan.get("store_outline_mm")
+    if size:
+        return [0, 0, size[0], size[1]]
+    raw = plan.get("raw_extents")
+    return [0, 0, raw[2] - raw[0], raw[3] - raw[1]] if raw else None
 
 
 # ------------------------------------------------------------------ the check (Node, no browser)
@@ -358,7 +390,7 @@ def write_kit_files(work, items):
     return "BRAND KIT (saved from earlier stores of this brand; Read the ones you need and reuse them):\n" + "\n".join(lines) + "\n"
 
 
-def build_server(work, extents, state, use_refs=False):
+def build_server(work, extents, state):
     from claude_agent_sdk import create_sdk_mcp_server, tool
     page = work / "page.html"
 
@@ -394,22 +426,24 @@ def build_server(work, extents, state, use_refs=False):
             db.merge_profile(state["brand_id"], json.loads(args["profile_json"]))
         except ValueError as err:
             return agent._text(f"REJECTED: {err}")
+        state["profile_saved"] = True
         return agent._text("saved")
 
     return create_sdk_mcp_server(SERVER, tools=[check_page, save_kit_item, save_brand_profile])
 
 
-async def _run(prompt, work, server, emit, cancel, use_refs=False):
+async def _run(prompt, work, server, emit, cancel, n_new=0, n_old=0, use_web=False):
     from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
     roots = [str(work), str(agent.ASSETS_DIR)]
     def rule(tool_name, root):
         return [f"{tool_name}({root}/**)", f"{tool_name}(/{root}/**)"]
-    allowed = ["WebSearch", "WebFetch", f"mcp__{SERVER}__*"]
+    web = ["WebSearch", "WebFetch"] if use_web else []
+    allowed = web + [f"mcp__{SERVER}__*"]
     for r in roots:
         allowed += rule("Read", r)
     allowed += rule("Write", str(work)) + rule("Edit", str(work))
     options = ClaudeAgentOptions(
-        model=agent.MODEL, system_prompt=system_prompt(use_refs), cwd=str(work), tools=["WebSearch", "WebFetch", "Read", "Write", "Edit"],
+        model=agent.MODEL, system_prompt=system_prompt(n_new, n_old, use_web), cwd=str(work), tools=web + ["Read", "Write", "Edit"],
         mcp_servers={SERVER: server}, allowed_tools=allowed, permission_mode="dontAsk", setting_sources=[],
         max_turns=MAX_TURNS, max_budget_usd=BUDGET_USD)
     usage = {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
@@ -431,10 +465,12 @@ async def _run(prompt, work, server, emit, cancel, use_refs=False):
     return usage
 
 
-def generate(brand_id, dxf_bytes, filename=""):
-    """Events for one 'Full quality' run: progress..., then result {url, summary} or error. The brand's saved reference photos
-    (uploaded by the user) are copied into the job's refs/ folder; Claude may search the web for text about the brand (never
-    images); the photos are the only images."""
+def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False):
+    """Events for one 'Full quality' run: progress..., then result {url, summary} or error.
+
+    Photos: only photos not studied yet (or all, with `restudy`) are copied into refs/ for Claude to Read; what it learns goes into
+    the brand profile, and the photos are then marked studied, so later runs do not read them again.
+    Web: text-only search is used when `web` is set or the brand has nothing saved yet (no profile, no kit); never images."""
     job_id = agent.new_job(dxf_bytes)
     db.create_job(job_id, brand_id, "generate", filename)
 
@@ -449,30 +485,43 @@ def generate(brand_id, dxf_bytes, filename=""):
             work.mkdir(parents=True, exist_ok=True)
             (work / "plan.json").write_text(json.dumps(plan, separators=(",", ":")), encoding="utf-8")
             (work / "store.dxf").write_bytes(dxf_bytes)
+            if restudy:
+                images.clear_studied(brand_id)
+            all_photos = images.list_images(brand_id)
             refs = []
-            for src in images.paths(brand_id):
+            for src in images.paths(brand_id, only_new=True):
                 (work / "refs").mkdir(exist_ok=True)
                 shutil.copyfile(src, work / "refs" / src.name)
                 refs.append(work / "refs" / src.name)
-            use_refs = bool(refs)
-            emit({"type": "progress", "message": f"Using the brand's {len(refs)} saved reference photo(s)" if refs
-                  else "No reference photos saved for this brand: designing from web text and what Claude knows"})
+            n_old = len(all_photos) - len(refs)
+            kit = db.get_kit(brand_id)
+            profile = brand["profile"]
+            use_web = bool(web or not (profile or kit))
+            emit({"type": "progress", "message": f"Photos: {len(refs)} new to study, {n_old} already studied (summarised in the brand profile). "
+                                                 f"Web text search: {'on' if use_web else 'off (the brand already has a profile or kit)'}"})
             extents = plan_extents(plan)
             emit({"type": "progress", "message": f"plan.json: {len(plan['layers'])} layers, {len(plan['blocks'])} blocks, "
                                                  f"{os.path.getsize(work / 'plan.json') // 1024} KB"})
             inventory = build_inventory(doc)
-            profile = brand["profile"]
-            kit = db.get_kit(brand_id)
             kit_text = write_kit_files(work, kit)
+            raw = plan.get("raw_extents")
+            size_text = (f"Store outline size (read from the drawing): about {extents[2]:.0f} x {extents[3]:.0f} mm. " if extents else "") + (
+                f"Everything in the file together spans {raw[2] - raw[0]} x {raw[3] - raw[1]} mm (x {raw[0]}..{raw[2]}, y {raw[1]}..{raw[3]}); "
+                f"that includes title blocks and sheet borders, so the store is the smaller part." if raw else "")
             if kit:
                 emit({"type": "progress", "message": f"Reusing the brand kit: {len(kit)} saved piece(s)"})
             prompt = (f"Brand: {brand['name']}.\n" + kit_text
                       + (f"Saved brand notes (may help, verify them): {json.dumps(profile)}\n" if profile else "")
                       + f"Files in your working folder: plan.json (full geometry, mm), store.dxf (raw)"
                       + (", refs/ (" + ", ".join(p.name for p in refs) + ")" if refs else "") + ". Write the page to page.html.\n"
-                      f"Plan extents hint (mm, [x0,y0,x1,y1]): {extents}\n\nINVENTORY:\n" + json.dumps(inventory, separators=(",", ":")))
-            state = {"brand_id": brand_id, "checks": 0, "ok": False, "kit_saved": 0, "kit_reminded": False}
-            usage = asyncio.run(_run(prompt, work, build_server(work, extents, state, use_refs), emit, cancel, use_refs))
+                      f"{size_text}\n\nINVENTORY:\n" + json.dumps(inventory, separators=(",", ":")))
+            state = {"brand_id": brand_id, "checks": 0, "ok": False, "kit_saved": 0, "kit_reminded": False, "profile_saved": False}
+            usage = asyncio.run(_run(prompt, work, build_server(work, extents, state), emit, cancel, len(refs), n_old, use_web))
+            if refs and state["profile_saved"] and not cancel.is_set():          # only then is their look safely in the profile
+                images.mark_studied(brand_id, [p.name for p in refs])
+                emit({"type": "progress", "message": f"{len(refs)} photo(s) studied and saved in the brand profile; later runs will not read them again"})
+            elif refs and not cancel.is_set():
+                emit({"type": "progress", "kind": "error", "message": "⚠ The agent did not save notes about the new photos, so they stay 'new' and will be read again next run"})
             if cancel.is_set():
                 db.update_job(job_id, status="cancelled")
                 return
@@ -485,7 +534,7 @@ def generate(brand_id, dxf_bytes, filename=""):
                                                  if state["checks"] else "The page was never checked; ") + "(see the run log). It may have mistakes."
             if warning:
                 emit({"type": "progress", "kind": "error", "message": "⚠ " + warning})
-            summary = {"warning": warning, "full": True, "checks": state["checks"], "passed": state["ok"], "kit_saved": state["kit_saved"], "kit_reused": len(kit), **usage, "notes": []}
+            summary = {"warning": warning, "full": True, "photos_new": len(refs), "web": use_web, "checks": state["checks"], "passed": state["ok"], "kit_saved": state["kit_saved"], "kit_reused": len(kit), **usage, "notes": []}
             db.update_job(job_id, status="done", reused=0, generated=0, tokens_in=usage["tokens_in"], tokens_out=usage["tokens_out"],
                           cost_usd=usage["cost_usd"], message=json.dumps(summary), finished_at=time.time())
             emit({"type": "result", "url": f"/api/agent/{job_id}/store3d.html", "job_id": job_id, "summary": summary})

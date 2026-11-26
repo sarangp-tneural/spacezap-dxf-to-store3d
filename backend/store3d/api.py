@@ -125,9 +125,10 @@ def create_router(config=None, client=None):
                             self_check=self_check, progress=progress)
 
     @router.post("/agent/run")
-    async def agent_run(file: UploadFile = File(...), brand: str = Form(""), brand_id: str = Form(""), full: bool = Form(False)):
+    async def agent_run(file: UploadFile = File(...), brand: str = Form(""), brand_id: str = Form(""), full: bool = Form(False), web: bool = Form(False),
+                        restudy: bool = Form(False)):
         """Generate the 3D page. Reuses the brand's saved fixtures; the agent builds only the missing ones.
-        `brand_id` = an existing brand; `brand` = a name (created if new). `full` = full-quality mode (full.py). Streams NDJSON: progress..., result {url, summary}."""
+        `brand_id` = an existing brand; `brand` = a name (created if new). `full` = full-quality mode (full.py); with it, `web` forces the text web search and `restudy` makes Claude read all photos again. Streams NDJSON: progress..., result {url, summary}."""
         from . import agent, db, full as full_mode
         name = os.path.basename(file.filename or "")
         if not name.lower().endswith(".dxf"):
@@ -145,7 +146,7 @@ def create_router(config=None, client=None):
                 return error(400, "no_brand", "choose a brand, or type a new one")
             record = db.create_brand(brand)
         # full = Claude writes the whole page itself (no library)
-        events = full_mode.generate(record["id"], data, name) if full else agent.generate(record["id"], data, name)
+        events = full_mode.generate(record["id"], data, name, web=web, restudy=restudy) if full else agent.generate(record["id"], data, name)
         return StreamingResponse((json.dumps(e) + "\n" for e in events), media_type="application/x-ndjson")
 
     @router.get("/agent/{job_id}/store3d.html")
@@ -185,12 +186,12 @@ def create_router(config=None, client=None):
         from . import db, images
         if db.get_brand(brand_id) is None:
             return error(404, "not_found", "no such brand")
-        try:
-            blobs = [(f.filename or "", await f.read(images.MAX_BYTES + 1)) for f in files]
-            added = images.add(brand_id, blobs)
-        except images.ImageError as err:
-            return error(413 if err.code == "image_too_large" else 400, err.code, str(err))
-        return {"added": len(added)}
+        blobs = [(f.filename or "", await f.read(images.MAX_BYTES + 1)) for f in files]
+        added, rejected = images.add(brand_id, blobs)
+        problems = [{"name": n, "message": m} for n, m in rejected]
+        if not added and problems:                         # nothing could be saved: say why
+            return error(400, "bad_image", "; ".join(f"{p['name']}: {p['message']}" for p in problems))
+        return {"added": len(added), "rejected": problems}     # the good ones are saved even when some are refused
 
     @router.get("/brands/{brand_id}/images/{image_id}")
     def images_get(brand_id: str, image_id: str):

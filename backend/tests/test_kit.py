@@ -10,6 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from store3d import db, full, images  # noqa: E402
 from store3d.api import create_router  # noqa: E402
 
+PNG = b"\x89PNG\r\n\x1a\n" + b"x" * 8
+JPG = b"\xff\xd8\xff\xe0" + b"x" * 8
 GOOD = "function buildWallBay(L, D, H) { const g = new THREE.Group(); return g; }"
 
 
@@ -105,8 +107,8 @@ def test_profile_and_kit_api(client, brand):
 # ------------------------------------------------------------------ brand photos
 
 def test_photo_library_api(client, brand):
-    png = ("a b.png", b"x", "image/png")
-    assert client.post(f"/api/brands/{brand}/images", files=[("files", png)]).json() == {"added": 1}
+    png = ("a b.png", PNG, "image/png")
+    assert client.post(f"/api/brands/{brand}/images", files=[("files", png)]).json() == {"added": 1, "rejected": []}
     assert client.post(f"/api/brands/{brand}/images", files=[("files", ("a.txt", b"x", "text/plain"))]).status_code == 400
     listing = client.get(f"/api/brands/{brand}/images").json()
     img = listing["images"][0]
@@ -117,6 +119,63 @@ def test_photo_library_api(client, brand):
 
 
 def test_photo_library_limit(client, brand):
-    files = [("files", (f"{i}.jpg", b"x", "image/jpeg")) for i in range(images.MAX_PER_BRAND)]
+    files = [("files", (f"{i}.jpg", JPG, "image/jpeg")) for i in range(images.MAX_PER_BRAND)]
     assert client.post(f"/api/brands/{brand}/images", files=files).status_code == 200
     assert client.post(f"/api/brands/{brand}/images", files=[files[0]]).status_code == 400
+
+
+def test_photo_must_be_a_real_image(client, brand):
+    heic = b"\x00\x00\x00\x1cftypheic" + b"x" * 8                              # what a phone HEIC / video renamed .jpg looks like
+    r = client.post(f"/api/brands/{brand}/images", files=[("files", ("tanishq.jpg", heic, "image/jpeg"))])
+    assert r.status_code == 400 and "HEIC" in r.json()["error"]["message"]
+    assert client.get(f"/api/brands/{brand}/images").json()["images"] == []
+
+
+def test_photos_studied_once(client, brand):
+    client.post(f"/api/brands/{brand}/images", files=[("files", ("a.png", PNG, "image/png")), ("files", ("b.jpg", JPG, "image/jpeg"))])
+    first, second = [i["id"] for i in images.list_images(brand)]
+    assert len(images.paths(brand, only_new=True)) == 2
+    images.mark_studied(brand, [first])
+    assert [p.name for p in images.paths(brand, only_new=True)] == [second]
+    assert [i["studied"] for i in client.get(f"/api/brands/{brand}/images").json()["images"]] == [True, False]
+    images.delete(brand, first)                                                   # deleting forgets the flag
+    assert images.list_images(brand)[0]["id"] == second
+    images.mark_studied(brand, [second])
+    images.clear_studied(brand)                                                   # 're-study photos'
+    assert len(images.paths(brand, only_new=True)) == 1
+
+
+# ------------------------------------------------------------------ Full quality prompt: photos and web policy
+
+def test_research_text_policy():
+    new_only = full.research_text(2, 0, False)
+    assert "NEW reference photo" in new_only and "save_brand_profile" in new_only and "no web access" in new_only
+    assert "Do not re-read photos" in full.research_text(0, 3, False)
+    both = full.research_text(1, 3, True)
+    assert "already summarised" in both and "WebSearch" in both
+    assert "no reference photos" in full.research_text(0, 0, True) and "WebSearch" in full.research_text(0, 0, True)
+
+
+def test_plan_extents_prefers_store_outline():
+    plan = {"store_outline_mm": [11225, 16030], "raw_extents": [139, 126, 38533, 22305]}
+    assert full.plan_extents(plan) == [0, 0, 11225, 16030]
+    assert full.plan_extents({"store_outline_mm": None, "raw_extents": [100, 100, 600, 400]}) == [0, 0, 500, 300]
+    assert full.plan_extents({"store_outline_mm": None, "raw_extents": None}) is None
+
+
+def test_mixed_upload_saves_the_good_ones(client, brand):
+    heic = b"\x00\x00\x00\x1cftypheic" + b"x" * 8
+    files = [("files", ("ok1.png", PNG, "image/png")), ("files", ("phone.jpg", heic, "image/jpeg")),
+             ("files", ("notes.txt", b"hi", "text/plain")), ("files", ("ok2.jpg", JPG, "image/jpeg"))]
+    r = client.post(f"/api/brands/{brand}/images", files=files)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["added"] == 2 and sorted(x["name"] for x in body["rejected"]) == ["notes.txt", "phone.jpg"]
+    assert "HEIC" in next(x["message"] for x in body["rejected"] if x["name"] == "phone.jpg")
+    assert [i["name"] for i in client.get(f"/api/brands/{brand}/images").json()["images"]] == ["ok1.png", "ok2.jpg"]
+
+
+def test_upload_over_the_limit_saves_up_to_the_limit(client, brand):
+    files = [("files", (f"{i}.jpg", JPG, "image/jpeg")) for i in range(images.MAX_PER_BRAND + 2)]
+    body = client.post(f"/api/brands/{brand}/images", files=files).json()
+    assert body["added"] == images.MAX_PER_BRAND and len(body["rejected"]) == 2 and "full" in body["rejected"][0]["message"]

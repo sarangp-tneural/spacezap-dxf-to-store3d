@@ -86,6 +86,7 @@
   #photos .ph img { width:100%; height:100%; object-fit:cover; display:block; cursor:zoom-in; }
   #photos .ph button { position:absolute; top:3px; right:3px; padding:0 6px; font-size:11px; line-height:18px; background:#fffc; color:var(--warn); border-color:var(--line); }
   #photos .empty { grid-column:1/-1; }
+  #photos .ph .tick { position:absolute; left:3px; bottom:3px; font-size:10px; padding:0 5px; border-radius:8px; background:#fffc; color:var(--mint2); }
   .hidden { display:none !important; }
   @media (max-width: 800px) { body { grid-template-columns:1fr; grid-template-rows:auto 1fr; height:auto; min-height:100vh; } #stage { min-height:70vh; } }
 </style>
@@ -103,7 +104,7 @@
     <div id="photos"><div class="empty" style="color:#8a9a95;font-size:12px">Choose a brand.</div></div>
     <input id="photofile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
     <button id="addphotos" type="button" class="ghost" style="margin-top:8px;width:100%">+ Add photos</button>
-    <div class="muted" style="font-size:11px;margin-top:6px">Your photos of this brand's stores. Saved with the brand; Full quality and Research read them. Images come only from you, never from the web.</div>
+    <div class="muted" style="font-size:11px;margin-top:6px">Your photos of this brand's stores. Saved with the brand. Each new photo is studied once and its look is saved in the brand profile (✓ = studied); later runs don't read it again. Images come only from you, never from the web.</div>
   </section>
   <section>
     <h2>Brand profile <button id="profedit" type="button" class="ghost" style="float:right;padding:1px 8px;font-size:11px">Edit</button></h2>
@@ -122,6 +123,12 @@
       <button id="pclear" type="button" class="x" title="Remove file" aria-label="Remove file">✕</button>
     </div>
     <input id="file" type="file" accept=".dxf" hidden>
+    <div class="muted" style="font-size:12px;margin-top:10px">
+      <label style="display:flex;gap:6px;align-items:center;margin:0" title="Off by default once the brand has a profile or kit: its saved notes are used instead">
+        <input type="checkbox" id="optweb"> Full quality: search the web for this brand (text only)</label>
+      <label style="display:flex;gap:6px;align-items:center;margin:2px 0 0" title="Read every photo again, not just the new ones">
+        <input type="checkbox" id="optrestudy"> Full quality: study all photos again</label>
+    </div>
     <div class="row">
       <button id="go">Generate 3D</button>
       <button id="full" class="ghost" title="Claude reads the whole drawing, researches the brand and writes the complete 3D page itself (no library, no template). Slower and costs more, best quality.">Full quality</button>
