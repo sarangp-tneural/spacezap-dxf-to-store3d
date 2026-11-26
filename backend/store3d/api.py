@@ -125,10 +125,10 @@ def create_router(config=None, client=None):
                             self_check=self_check, progress=progress)
 
     @router.post("/agent/run")
-    async def agent_run(file: UploadFile = File(...), brand: str = Form(""), brand_id: str = Form("")):
+    async def agent_run(file: UploadFile = File(...), brand: str = Form(""), brand_id: str = Form(""), full: bool = Form(False)):
         """Generate the 3D page. Reuses the brand's saved fixtures; the agent builds only the missing ones.
-        `brand_id` = an existing brand; `brand` = a name (created if new). Streams NDJSON: progress..., result {url, summary}."""
-        from . import agent, db
+        `brand_id` = an existing brand; `brand` = a name (created if new). `full` = full-quality mode (full.py). Streams NDJSON: progress..., result {url, summary}."""
+        from . import agent, db, full as full_mode
         name = os.path.basename(file.filename or "")
         if not name.lower().endswith(".dxf"):
             return error(400, "not_a_dxf", f"{name!r} is not a .dxf file")
@@ -144,7 +144,9 @@ def create_router(config=None, client=None):
             if not brand.strip():
                 return error(400, "no_brand", "choose a brand, or type a new one")
             record = db.create_brand(brand)
-        return StreamingResponse((json.dumps(e) + "\n" for e in agent.generate(record["id"], data, name)), media_type="application/x-ndjson")
+        # full = Claude writes the whole page itself (no library)
+        events = full_mode.generate(record["id"], data, name) if full else agent.generate(record["id"], data, name)
+        return StreamingResponse((json.dumps(e) + "\n" for e in events), media_type="application/x-ndjson")
 
     @router.get("/agent/{job_id}/store3d.html")
     def agent_result(job_id: str):
@@ -169,6 +171,38 @@ def create_router(config=None, client=None):
         except ValueError as err:
             return error(400, "bad_brand", str(err))
         return {"id": record["id"], "name": record["name"]}
+
+    @router.get("/brands/{brand_id}/images")
+    def images_list(brand_id: str):
+        """The brand's reference photos (uploaded by the user)."""
+        from . import db, images
+        if db.get_brand(brand_id) is None:
+            return error(404, "not_found", "no such brand")
+        return {"images": [i | {"url": f"/api/brands/{brand_id}/images/{i['id']}"} for i in images.list_images(brand_id)], "max": images.MAX_PER_BRAND}
+
+    @router.post("/brands/{brand_id}/images")
+    async def images_add(brand_id: str, files: list[UploadFile] = File(...)):
+        from . import db, images
+        if db.get_brand(brand_id) is None:
+            return error(404, "not_found", "no such brand")
+        try:
+            blobs = [(f.filename or "", await f.read(images.MAX_BYTES + 1)) for f in files]
+            added = images.add(brand_id, blobs)
+        except images.ImageError as err:
+            return error(413 if err.code == "image_too_large" else 400, err.code, str(err))
+        return {"added": len(added)}
+
+    @router.get("/brands/{brand_id}/images/{image_id}")
+    def images_get(brand_id: str, image_id: str):
+        from fastapi.responses import FileResponse
+        from . import db, images
+        path = images.path_of(brand_id, image_id) if db.get_brand(brand_id) else None
+        return FileResponse(path) if path else error(404, "not_found", "no such image")
+
+    @router.delete("/brands/{brand_id}/images/{image_id}")
+    def images_delete(brand_id: str, image_id: str):
+        from . import db, images
+        return {"deleted": images.delete(brand_id, image_id) if db.get_brand(brand_id) else False}
 
     @router.get("/brands/{brand_id}/library")
     def brand_library(brand_id: str):
@@ -231,7 +265,7 @@ def create_router(config=None, client=None):
 
     @router.post("/brands/{brand_id}/research")
     def brand_research(brand_id: str):
-        """Agent studies the brand's real stores on the web, saves its profile + reusable components. Streams NDJSON."""
+        """Agent reads about the brand on the web (text only) and studies the brand's saved reference photos, saves its profile + reusable components. Streams NDJSON."""
         from . import agent, db
         if db.get_brand(brand_id) is None:
             return error(404, "not_found", "no such brand")

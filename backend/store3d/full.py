@@ -1,0 +1,412 @@
+"""Full-quality mode: Claude works the way it does on claude.ai, with no template and no library.
+
+It gets the whole drawing (a full geometry dump in plan.json + the raw DXF), looks at the reference photos you supply
+(web search is for text about the brand only), then writes the COMPLETE three.js page itself (Write / Edit on page.html). After each save it
+calls check_page, which runs the page in Node (real three.js, stubbed browser) and returns numbers: syntax / runtime
+errors, mesh count, the size of the model against the plan. No browser and no screenshots.
+
+Costs more than library mode (nothing is reused) but is not limited to the fixed template or to ~40-line fixtures.
+"""
+import asyncio
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+import ezdxf
+from ezdxf import bbox as ezbbox
+
+from . import agent, db, images
+from .fixture_check import CHECK_DIR
+from .inventory import build_inventory, clean
+from .parse import entity_text, load_doc, unit_scale
+
+MAX_TURNS = int(os.environ.get("FULL_MAX_TURNS", "120"))
+BUDGET_USD = float(os.environ.get("FULL_MAX_BUDGET_USD", "8"))
+MAX_SHAPES = 6000               # shapes kept in plan.json (the rest are counted, not listed)
+MAX_PER_LAYER = 1500
+SERVER = "full"
+
+IMPORTMAP = """<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>"""
+
+SYSTEM_TEMPLATE = f"""You are an expert three.js developer and retail shop-fit designer. You are given an architectural DXF of a store and a
+brand. Produce ONE self-contained HTML page with a complete, beautiful, accurate 3D model of that store: the kind of result a
+senior designer would be proud of. Quality matters far more than brevity; there is no code-size limit.
+
+WORKFLOW
+1. Read the inventory in the first message, then Read plan.json (full geometry, every layer / shape / block insert / block
+   definition, in millimetres, plan x right, plan y up) and, if you need more, store.dxf. Decide for yourself what is a wall,
+   glass shopfront, door, column, partition, fixture, wall display, counter, cash desk, back-of-house room, and which blocks are
+   containers that hold the real furniture. Do not trust layer names blindly: check shapes and sizes.
+2. {{RESEARCH}} Note how the real stores look: palette, materials, lighting, ceiling, flooring, fixture styles, signage, typical
+   merchandise and how it is displayed.
+3. Design from what you saw, then write the page to page.html (Write). Use Edit for later fixes, never rewrite a whole file
+   for a small change.
+4. Call check_page after every save. It runs the page headlessly in Node and replies with errors or measurements. Fix every
+   problem it reports and call it again. Stop when it says OK (read any WARNING); then answer with two lines on what you built. A WARNING in an OK reply is a hint to judge, not an error.
+
+PAGE REQUIREMENTS
+- Single file, vanilla JS in one <script type="module">. Use exactly this import map and three.js r160, nothing else from the
+  network (no images, fonts or models): {IMPORTMAP}
+  Start the module with `import * as THREE from 'three';` and import OrbitControls / CSS2DRenderer / RoomEnvironment from
+  'three/addons/...' (RoomEnvironment: use PMREMGenerator for scene.environment). Make textures with canvas (CanvasTexture).
+- Coordinates: three x = plan x / 1000, three z = -plan y / 1000, y is up, metres. Centre the model on the origin using the
+  plan extents. A plan rotation of θ degrees (counter-clockwise) is mesh.rotation.y = θ in radians. Rotation / mirror of block
+  inserts matter: fixtures must face the customer area, wall units stand with their back to the wall.
+- Build the whole shell from the drawing: floor, walls with real thickness and height (about 3 m), the glass shopfront and
+  entrance door where the plan has them, columns, partitions, back-of-house rooms, ceiling (not drawn from above: show it
+  only in a walk-through view or keep it open so the plan is visible), ceiling lights / spots, skirting, signage with the
+  brand name over the entrance in the brand's real style.
+- Every fixture from the plan, in its exact footprint, orientation and a realistic height, designed to look like THIS brand's
+  fixtures (wall bays, tables, plinths, counters, cash desk, seating, mirrors, shelves) with believable merchandise on and in
+  them. Name each fixture type once as a function and instance it; use shared geometries / materials / InstancedMesh so the
+  page stays smooth (target < 400 draw calls). Different block types must look different.
+- Add small CSS2D labels for sections / key fixtures, orbit controls with sensible limits, a top-down and a "walk in from the
+  entrance" camera button, soft shadows, good exposure (ACES tone mapping, sRGB), a clean minimal UI (brand name, hints).
+- It must work offline from the file once three.js loads, never throw, and handle a window resize.
+
+CHECK_PAGE tells you the model's size against the plan (a model much smaller or larger than the plan, or with few meshes,
+means a unit / coordinate / loop mistake) and any runtime error. Treat its numbers as ground truth: you cannot see the page,
+so build carefully from the plan numbers instead of guessing.
+Keep your chat replies short; the work is the page."""
+
+
+WEB_TEXT = ("Use WebSearch / WebFetch to read ABOUT the brand (text only: store concept, palette, materials, lighting, signage, fixture "
+            "styles, merchandise); do not search for or download images. A few searches are enough; do not loop.")
+RESEARCH_REFS = ("The user supplied reference photos of the brand's store(s) in the folder refs/. Read EVERY one of them and design "
+                 "from what you see in them (colours, materials, fixture shapes, lighting, signage); they are the source of truth for "
+                 "the look. " + WEB_TEXT)
+RESEARCH_NONE = ("There are no reference photos. " + WEB_TEXT + " Add the saved brand notes (if any) and your own knowledge of the brand.")
+
+
+def system_prompt(use_refs):
+    return SYSTEM_TEMPLATE.replace("{RESEARCH}", RESEARCH_REFS if use_refs else RESEARCH_NONE)
+
+
+# ------------------------------------------------------------------ the plan dump (code only)
+
+def _pts(entity, scale):
+    kind = entity.dxftype()
+    if kind == "LWPOLYLINE":
+        pts = [(p[0], p[1]) for p in entity.get_points("xy")]
+    else:
+        pts = [(v.dxf.location.x, v.dxf.location.y) for v in entity.vertices]
+    return [[round(x * scale), round(y * scale)] for x, y in pts]
+
+
+def _shape(e, scale):
+    """One entity as a small JSON dict, or None."""
+    kind = e.dxftype()
+    try:
+        if kind == "LINE":
+            return {"t": "line", "p": [[round(e.dxf.start.x * scale), round(e.dxf.start.y * scale)],
+                                        [round(e.dxf.end.x * scale), round(e.dxf.end.y * scale)]]}
+        if kind in ("LWPOLYLINE", "POLYLINE"):
+            return {"t": "poly", "closed": bool(e.closed), "p": _pts(e, scale)}
+        if kind == "CIRCLE":
+            return {"t": "circle", "c": [round(e.dxf.center.x * scale), round(e.dxf.center.y * scale)], "r": round(e.dxf.radius * scale)}
+        if kind == "ARC":
+            return {"t": "arc", "c": [round(e.dxf.center.x * scale), round(e.dxf.center.y * scale)], "r": round(e.dxf.radius * scale),
+                    "a0": round(e.dxf.start_angle, 1), "a1": round(e.dxf.end_angle, 1)}
+        if kind == "INSERT":
+            row = {"t": "insert", "block": e.dxf.name, "at": [round(e.dxf.insert.x * scale), round(e.dxf.insert.y * scale)],
+                   "rot": round(e.dxf.get("rotation", 0), 1), "sx": round(e.dxf.get("xscale", 1), 3), "sy": round(e.dxf.get("yscale", 1), 3)}
+            try:
+                ext = ezbbox.extents([e], fast=True)
+                if ext.has_data:
+                    row["box"] = [round(ext.extmin.x * scale), round(ext.extmin.y * scale), round(ext.extmax.x * scale), round(ext.extmax.y * scale)]
+            except (ezdxf.DXFError, ValueError, TypeError, AttributeError):
+                pass
+            return row
+        if kind in ("TEXT", "MTEXT"):
+            text = clean(entity_text(e))
+            ins = e.dxf.insert
+            return {"t": "text", "s": text[:80], "at": [round(ins.x * scale), round(ins.y * scale)]} if text else None
+    except (ezdxf.DXFError, AttributeError, TypeError, ValueError):
+        return None
+    return None
+
+
+def dump_plan(doc):
+    """The whole model space + every block definition as compact JSON (millimetres). Capped; says what was cut."""
+    scale, warnings = unit_scale(doc)
+    layers, total, cut = {}, 0, 0
+    allx, ally = [], []
+    for e in doc.modelspace():
+        row = layers.setdefault(e.dxf.layer, {"count": 0, "types": {}, "shapes": []})
+        row["count"] += 1
+        kind = e.dxftype()
+        row["types"][kind] = row["types"].get(kind, 0) + 1
+        shape = _shape(e, scale)
+        if shape is None:
+            continue
+        if shape["t"] == "poly":
+            allx += [p[0] for p in shape["p"]]; ally += [p[1] for p in shape["p"]]
+        elif shape["t"] == "line":
+            allx += [p[0] for p in shape["p"]]; ally += [p[1] for p in shape["p"]]
+        if len(row["shapes"]) >= MAX_PER_LAYER or total >= MAX_SHAPES:
+            cut += 1
+            continue
+        row["shapes"].append(shape)
+        total += 1
+    blocks = {}
+    for blk in doc.blocks:
+        if blk.name.startswith("*") or blk.name.startswith("_"):
+            continue
+        ents = list(blk)
+        if not ents:
+            continue
+        info = {"entities": len(ents), "types": {}, "layers": sorted({e.dxf.layer for e in ents})[:10], "inserts": [], "outlines": []}
+        for e in ents:
+            info["types"][e.dxftype()] = info["types"].get(e.dxftype(), 0) + 1
+            if e.dxftype() == "INSERT" and len(info["inserts"]) < 40:
+                s = _shape(e, scale)
+                if s:
+                    info["inserts"].append(s)
+            elif e.dxftype() in ("LWPOLYLINE", "POLYLINE") and len(info["outlines"]) < 25:
+                s = _shape(e, scale)
+                if s:
+                    info["outlines"].append(s)
+        try:
+            ext = ezbbox.extents(ents, fast=True)
+            if ext.has_data:
+                info["box"] = [round(ext.extmin.x * scale), round(ext.extmin.y * scale), round(ext.extmax.x * scale), round(ext.extmax.y * scale)]
+        except (ezdxf.DXFError, ValueError, TypeError, AttributeError):
+            pass
+        blocks[blk.name] = info
+    extents = [min(allx), min(ally), max(allx), max(ally)] if allx else None
+    return {"units": "mm", "warnings": warnings, "model_extents_hint": extents, "shapes_not_listed": cut,
+            "layers": layers, "blocks": blocks}
+
+
+def plan_extents(plan):
+    """[x0, y0, x1, y1] mm of the store: the wall-ish extents hint, else None."""
+    return plan.get("model_extents_hint")
+
+
+# ------------------------------------------------------------------ the check (Node, no browser)
+
+STUB = r"""
+import * as REAL from 'three';
+const deep = () => { const f = function () {}; return new Proxy(f, {
+  get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === 'style' || k === 'dataset' ? (t[k] ??= {}) :
+    ['clientWidth', 'clientHeight', 'width', 'height', 'innerWidth', 'innerHeight', 'offsetWidth', 'offsetHeight'].includes(k) ? 800 :
+    k === 'length' ? 0 : k === 'then' ? undefined : (t[k] ??= deep()),
+  set: (t, k, v) => { t[k] = v; return true; }, apply: () => deep(), construct: () => deep() }); };
+const errors = [], scenes = [];
+globalThis.window = globalThis; window.innerWidth = 1280; window.innerHeight = 800; window.devicePixelRatio = 1;
+window.addEventListener = () => {}; window.removeEventListener = () => {};
+globalThis.document = { body: deep(), documentElement: deep(), getElementById: () => deep(), querySelector: () => deep(), querySelectorAll: () => [],
+  addEventListener() {}, createElementNS: () => deep(), createElement: tag => tag === 'canvas' ? { width: 256, height: 256, style: {}, getContext: () => deep(), addEventListener() {}, toDataURL: () => '' } : deep() };
+Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node', maxTouchPoints: 0 }, configurable: true });
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+let frames = 0;
+globalThis.requestAnimationFrame = cb => { if (frames++ < 4) setTimeout(() => { try { cb(frames * 16); } catch (e) { errors.push('animate: ' + (e && e.stack || e)); } }, 0); return frames; };
+globalThis.cancelAnimationFrame = () => {};
+globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+class StubRenderer { constructor() { this.domElement = deep(); this.shadowMap = {}; this.info = { render: { calls: 0 } }; }
+  setSize() {} setPixelRatio() {} render() {} dispose() {} setAnimationLoop(cb) { this.loop = cb; if (cb) for (let i = 0; i < 3; i++) setTimeout(() => { try { cb(i * 16); } catch (e) { errors.push('animate: ' + (e && e.stack || e)); } }, 0); }
+  getContext() { return deep(); } getPixelRatio() { return 1; } getSize(v) { return v.set(800, 600); } setClearColor() {} }
+class StubPMREM { constructor() {} fromScene() { return { texture: new REAL.Texture() }; } fromEquirectangular() { return { texture: new REAL.Texture() }; } compileEquirectangularShader() {} dispose() {} }
+class TrackedScene extends REAL.Scene { constructor() { super(); scenes.push(this); } }
+const THREE = { ...REAL, WebGLRenderer: StubRenderer, PMREMGenerator: StubPMREM, Scene: TrackedScene };
+const report = () => {
+  let best = null;
+  for (const s of scenes) { s.updateMatrixWorld(true); let meshes = 0, instanced = 0; const lights = [];
+    s.traverse(o => { if (o.isMesh) { meshes++; if (o.isInstancedMesh) instanced += o.count; } if (o.isLight) lights.push(o.type); });
+    const b = new REAL.Box3(); s.traverse(o => { if (o.isMesh && !o.userData.noBounds) b.expandByObject(o); });
+    const r = { meshes, instanced, lights: lights.length, min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z] };
+    if (!best || meshes > best.meshes) best = r; }
+  console.log('@@' + JSON.stringify({ errors, scene: best, frames }));
+};
+process.on('uncaughtException', e => { errors.push(String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); });
+process.on('unhandledRejection', e => { errors.push('rejection: ' + String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); });
+setTimeout(() => { report(); process.exit(0); }, 1500);
+"""
+
+
+def _module_of(html):
+    found = re.findall(r"<script[^>]*type=[\"']module[\"'][^>]*>(.*?)</script>", html, re.S)
+    return found[-1] if found else None
+
+
+def check_html(html, extents):
+    """-> (ok, message). Runs the page's module in Node with a stubbed browser and measures the scene."""
+    if not html.strip():
+        return False, "page.html is empty"
+    if "importmap" not in html or "three@0.160.0" not in html:
+        return False, "use the exact import map from the instructions (three r160 from cdn.jsdelivr.net)"
+    module = _module_of(html)
+    if module is None:
+        return False, 'no <script type="module"> found'
+    if not re.search(r"import\s+\*\s+as\s+THREE\s+from\s+['\"]three['\"]\s*;?", module):
+        return False, "the module must contain: import * as THREE from 'three';"
+    notes = []
+    if re.search(r"https?://(?!cdn\.jsdelivr\.net/npm/three@0\.160\.0)[^\s'\"`)]+\.(png|jpe?g|webp|gif|glb|gltf|hdr|woff2?)", module, re.I):
+        notes.append("the page loads an external image / model / font: remove it; build textures with canvas")
+    body = re.sub(r"import\s+\*\s+as\s+THREE\s+from\s+['\"]three['\"]\s*;?", "const THREE = __THREE;", module, count=1)
+    body = body.replace("'three/addons/", "'three/examples/jsm/").replace('"three/addons/', '"three/examples/jsm/')
+    body = re.sub(r"(import[^;]*?from\s*['\"])https://cdn\.jsdelivr\.net/npm/three@0\.160\.0/examples/jsm/", r"\1three/examples/jsm/", body)
+    imports = "\n".join(re.findall(r"^\s*import\s[^;]*?from\s*['\"][^'\"]+['\"]\s*;?", body, re.M))
+    rest = re.sub(r"^\s*import\s[^;]*?from\s*['\"][^'\"]+['\"]\s*;?", "", body, flags=re.M)
+    if not (shutil.which("node") and (CHECK_DIR / "node_modules" / "three").exists()):
+        return True, "saved (not run: node or three is not installed, so only the file was stored)"
+    # imports are hoisted, so the stub must run first: it is its own module imported before the page's.
+    with tempfile.TemporaryDirectory(dir=CHECK_DIR) as tmp:
+        tmp = Path(tmp)
+        (tmp / "stub.mjs").write_text(STUB + "\nexport { THREE };\n", encoding="utf-8")
+        (tmp / "page.mjs").write_text("import { THREE as __THREE } from './stub.mjs';\n" + imports + "\n" + rest, encoding="utf-8")
+        try:
+            proc = subprocess.run(["node", str(tmp / "page.mjs")], capture_output=True, text=True, timeout=60, cwd=CHECK_DIR)
+        except subprocess.TimeoutExpired:
+            return False, "the page did not finish in 60 s (an infinite or very heavy loop at start-up?)"
+    line = next((ln for ln in proc.stdout.splitlines() if ln.startswith("@@")), None)
+    if line is None:
+        msg = (proc.stderr.strip().splitlines() or ["the module did not run"])
+        return False, "the page did not run: " + " | ".join(msg[-4:])[:700]
+    res = json.loads(line[2:])
+    if res["errors"]:
+        return False, "runtime errors: " + " || ".join(res["errors"][:4])[:1200]
+    scene = res["scene"]
+    if not scene or scene["meshes"] == 0:
+        return False, "the scene has no meshes (is everything added to the THREE.Scene?)"
+    w, h, d = (scene["max"][i] - scene["min"][i] for i in range(3))
+    msg = f"{scene['meshes']} meshes ({scene['instanced']} instances), {scene['lights']} lights, model {w:.1f} x {d:.1f} m, {h:.1f} m high"
+    problems = list(notes)
+    if extents:
+        pw, pd = (extents[2] - extents[0]) / 1000, (extents[3] - extents[1]) / 1000
+        msg += f"; plan extents {pw:.1f} x {pd:.1f} m"
+        if not 0.7 * pw <= w <= 1.6 * pw or not 0.7 * pd <= d <= 1.6 * pd:
+            problems.append(f"the model ({w:.1f} x {d:.1f} m) does not match the plan ({pw:.1f} x {pd:.1f} m): check units (mm -> m), "
+                            f"the x / -y mapping and that everything sits inside the store (a stray large shape?)")
+    if not 2.0 <= h <= 8.0:
+        problems.append(f"the model is {h:.1f} m high; a shop is about 3-4 m")
+    if scene["meshes"] > 6000:
+        return False, msg + "\nFIX: more than 6000 meshes: use InstancedMesh / shared geometry"
+    if scene["lights"] == 0:
+        problems.append("there are no lights")
+    if problems:     # the extents are only a hint (a drawing may hold a far-off copy of the plan): you judge
+        return True, "OK, but check: " + msg + "\nWARNING: " + "; ".join(problems) + ". Fix it if it is a real mistake; if the plan hint is wrong, leave it."
+    return True, "OK: " + msg
+
+
+# ------------------------------------------------------------------ the agent run
+
+def build_server(work, extents, state, use_refs=False):
+    from claude_agent_sdk import create_sdk_mcp_server, tool
+    page = work / "page.html"
+
+    @tool("check_page", "Run page.html headlessly in Node and return errors or measurements of the model. Call after every save.", {})
+    async def check_page(args):
+        if not page.exists():
+            return agent._text("REJECTED: page.html does not exist yet; write it first.")
+        html = page.read_text(encoding="utf-8", errors="replace")
+        ok, msg = await asyncio.get_running_loop().run_in_executor(None, check_html, html, extents)
+        state["checks"] += 1
+        state["ok"] = ok
+        return agent._text(msg if ok else "NOT OK: " + msg)
+
+    return create_sdk_mcp_server(SERVER, tools=[check_page])
+
+
+async def _run(prompt, work, server, emit, cancel, use_refs=False):
+    from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
+    roots = [str(work), str(agent.ASSETS_DIR)]
+    def rule(tool_name, root):
+        return [f"{tool_name}({root}/**)", f"{tool_name}(/{root}/**)"]
+    allowed = ["WebSearch", "WebFetch", f"mcp__{SERVER}__*"]
+    for r in roots:
+        allowed += rule("Read", r)
+    allowed += rule("Write", str(work)) + rule("Edit", str(work))
+    options = ClaudeAgentOptions(
+        model=agent.MODEL, system_prompt=system_prompt(use_refs), cwd=str(work), tools=["WebSearch", "WebFetch", "Read", "Write", "Edit"],
+        mcp_servers={SERVER: server}, allowed_tools=allowed, permission_mode="dontAsk", setting_sources=[],
+        max_turns=MAX_TURNS, max_budget_usd=BUDGET_USD)
+    usage = {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
+    gen = query(prompt=prompt, options=options)
+    try:
+        async for msg in gen:
+            if cancel.is_set():
+                break
+            for kind, text in agent._events(msg):
+                emit({"type": "progress", "kind": kind, "message": text})
+            if isinstance(msg, ResultMessage):
+                u = msg.usage or {}
+                usage = {"tokens_in": int(u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0)),
+                         "tokens_out": int(u.get("output_tokens", 0)), "cost_usd": float(msg.total_cost_usd or 0)}
+                if msg.is_error:
+                    emit({"type": "progress", "kind": "error", "message": f"agent stopped: {msg.subtype} {msg.result or ''}"[:300]})
+    finally:
+        await gen.aclose()
+    return usage
+
+
+def generate(brand_id, dxf_bytes, filename=""):
+    """Events for one 'Full quality' run: progress..., then result {url, summary} or error. The brand's saved reference photos
+    (uploaded by the user) are copied into the job's refs/ folder; Claude may search the web for text about the brand (never
+    images); the photos are the only images."""
+    job_id = agent.new_job(dxf_bytes)
+    db.create_job(job_id, brand_id, "generate", filename)
+
+    def work_fn(emit, cancel):
+        emit = agent.recorder(job_id, emit)
+        brand = db.get_brand(brand_id)
+        try:
+            emit({"type": "progress", "message": "Full quality: reading the whole drawing"})
+            doc = load_doc(dxf_bytes)
+            plan = dump_plan(doc)
+            work = agent.JOBS_DIR / job_id / "work"
+            work.mkdir(parents=True, exist_ok=True)
+            (work / "plan.json").write_text(json.dumps(plan, separators=(",", ":")), encoding="utf-8")
+            (work / "store.dxf").write_bytes(dxf_bytes)
+            refs = []
+            for src in images.paths(brand_id):
+                (work / "refs").mkdir(exist_ok=True)
+                shutil.copyfile(src, work / "refs" / src.name)
+                refs.append(work / "refs" / src.name)
+            use_refs = bool(refs)
+            emit({"type": "progress", "message": f"Using the brand's {len(refs)} saved reference photo(s)" if refs
+                  else "No reference photos saved for this brand: designing from web text and what Claude knows"})
+            extents = plan_extents(plan)
+            emit({"type": "progress", "message": f"plan.json: {len(plan['layers'])} layers, {len(plan['blocks'])} blocks, "
+                                                 f"{os.path.getsize(work / 'plan.json') // 1024} KB"})
+            inventory = build_inventory(doc)
+            profile = brand["profile"]
+            prompt = (f"Brand: {brand['name']}.\n"
+                      + (f"Saved brand notes (may help, verify them): {json.dumps(profile)}\n" if profile else "")
+                      + f"Files in your working folder: plan.json (full geometry, mm), store.dxf (raw)"
+                      + (", refs/ (" + ", ".join(p.name for p in refs) + ")" if refs else "") + ". Write the page to page.html.\n"
+                      f"Plan extents hint (mm, [x0,y0,x1,y1]): {extents}\n\nINVENTORY:\n" + json.dumps(inventory, separators=(",", ":")))
+            state = {"brand_id": brand_id, "checks": 0, "ok": False}
+            usage = asyncio.run(_run(prompt, work, build_server(work, extents, state, use_refs), emit, cancel, use_refs))
+            if cancel.is_set():
+                db.update_job(job_id, status="cancelled")
+                return
+            page = work / "page.html"
+            if not page.exists():
+                raise RuntimeError("the agent finished without writing page.html")
+            out = agent.result_path(job_id)
+            shutil.copyfile(page, out)
+            warning = None if state["ok"] else ("The last version of the page did not pass the automatic check "
+                                                 if state["checks"] else "The page was never checked; ") + "(see the run log). It may have mistakes."
+            if warning:
+                emit({"type": "progress", "kind": "error", "message": "⚠ " + warning})
+            summary = {"warning": warning, "full": True, "checks": state["checks"], "passed": state["ok"], **usage, "notes": []}
+            db.update_job(job_id, status="done", reused=0, generated=0, tokens_in=usage["tokens_in"], tokens_out=usage["tokens_out"],
+                          cost_usd=usage["cost_usd"], message=json.dumps(summary), finished_at=time.time())
+            emit({"type": "result", "url": f"/api/agent/{job_id}/store3d.html", "job_id": job_id, "summary": summary})
+        except Exception as err:
+            db.update_job(job_id, status="error", message=f"{type(err).__name__}: {err}")
+            db.add_event(job_id, "error", f"{type(err).__name__}: {err}")
+            raise
+
+    return agent._stream(work_fn)

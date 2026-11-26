@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const OTHER = '__other__';
 let busy = false;
+const BRAND_KEY = 'store3d.brand';
 
 // ---- file picker: click, keyboard, or drag & drop
 const fileInput = $('file');
@@ -35,14 +36,18 @@ function progress(ev) {
   logLine(ev.kind || 'info', ev.message);
   if (ev.kind === 'text' || !ev.kind || ev.kind === 'info') say(ev.message.split('\n')[0].slice(0, 160));
 }
-function setBusy(on) { busy = on; $('go').disabled = $('research').disabled = on; }
+let aborter = null, cancelled = false;
+function setBusy(on) { busy = on; $('go').disabled = $('research').disabled = $('full').disabled = on; $('cancel').classList.toggle('hidden', !on); $('cancel').disabled = false; }
+$('cancel').onclick = () => { if (!aborter) return; cancelled = true; $('cancel').disabled = true; say('Cancelling…'); aborter.abort(); };
 function fmt(n) { return n >= 1000 ? (n / 1000).toFixed(1) + 'K' : String(n); }
 
 async function loadBrands(select) {
   const { brands } = await (await fetch('/api/brands')).json();
   $('brand').innerHTML = brands.map(b => `<option value="${b.id}">${esc(b.name)} (${b.fixtures} fixtures)</option>`).join('')
     + `<option value="${OTHER}">Other…</option>`;
+  let saved = null; try { saved = localStorage.getItem(BRAND_KEY); } catch {}
   if (select && brands.some(b => b.id === select)) $('brand').value = select;
+  else if (saved && brands.some(b => b.id === saved)) $('brand').value = saved;       // the brand stays selected after a reload
   else if (!brands.length) $('brand').value = OTHER;
   onBrand();
 }
@@ -51,9 +56,45 @@ function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
 function onBrand() {
   const other = $('brand').value === OTHER;
   $('other').classList.toggle('hidden', !other);
+  if (!other) { try { localStorage.setItem(BRAND_KEY, $('brand').value); } catch {} }
+  if (other) { $('photos').innerHTML = '<div class="empty" style="color:#8a9a95;font-size:12px">The brand is created when you add photos or generate.</div>'; }
+  else loadPhotos($('brand').value);
   if (other) { $('lib').innerHTML = '<div class="empty">A new brand starts with an empty library. It is saved when you generate or research.</div>'; return; }
   loadLibrary($('brand').value); loadPlans($('brand').value); loadRuns($('brand').value);
 }
+
+async function loadPhotos(id) {
+  const r = await fetch(`/api/brands/${encodeURIComponent(id)}/images`);
+  if (!r.ok) return;
+  const { images, max } = await r.json();
+  $('photos').innerHTML = images.length ? images.map(i =>
+    `<div class="ph"><img src="${esc(i.url)}" alt="${esc(i.name)}" title="${esc(i.name)}" loading="lazy" data-full="${esc(i.url)}">` +
+    `<button type="button" data-del-photo="${esc(i.id)}" title="Remove" aria-label="Remove photo">✕</button></div>`).join('')
+    : '<div class="empty" style="color:#8a9a95;font-size:12px">No photos yet.</div>';
+  $('addphotos').disabled = images.length >= max;
+  $('addphotos').textContent = images.length >= max ? `Library full (${max})` : `+ Add photos (${images.length}/${max})`;
+}
+$('addphotos').onclick = () => $('photofile').click();
+$('photofile').onchange = async () => {
+  const files = [...$('photofile').files]; $('photofile').value = '';
+  if (!files.length) return;
+  const brandId = await resolveBrand(); if (!brandId) return;
+  const fd = new FormData(); files.forEach(f => fd.append('files', f));
+  const r = await fetch(`/api/brands/${encodeURIComponent(brandId)}/images`, { method: 'POST', body: fd });
+  if (!r.ok) say((await r.json().catch(() => ({}))).error?.message || 'could not add the photos', true);
+  else say(`Added ${files.length} photo${files.length === 1 ? '' : 's'} to the library.`);
+  loadPhotos(brandId);
+};
+$('photos').addEventListener('click', async e => {
+  const del = e.target.closest('[data-del-photo]');
+  if (del) {
+    if (busy) return;
+    const id = $('brand').value;
+    await fetch(`/api/brands/${encodeURIComponent(id)}/images/${encodeURIComponent(del.dataset.delPhoto)}`, { method: 'DELETE' });
+    return loadPhotos(id);
+  }
+  const img = e.target.closest('img[data-full]'); if (img) window.open(img.dataset.full, '_blank');
+});
 
 function show(url) { $('view').src = url; $('view').style.display = 'block'; $('hint').style.display = 'none'; }
 let activePlan = null;
@@ -195,7 +236,8 @@ async function resolveBrand() {
 }
 
 async function stream(url, init, onEvent) {
-  const res = await fetch(url, init);
+  aborter = new AbortController(); cancelled = false;
+  const res = await fetch(url, { ...init, signal: aborter.signal });
   if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error?.message || res.statusText); }
   const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
   for (;;) {
@@ -207,19 +249,20 @@ async function stream(url, init, onEvent) {
 
 function summaryText(s) {
   if (s.warning) return '⚠ ' + s.warning;
+  if (s.full) return `Full quality · ${s.checks} checks · ${fmt(s.tokens_out)} output tokens · $${s.cost_usd.toFixed(2)}`;
   const bits = [`${s.reused_blocks} fixture types reused`, `${s.generated_blocks} generated`];
   bits.push(s.tokens_out ? `${fmt(s.tokens_out)} output tokens · $${s.cost_usd.toFixed(2)}` : 'no agent tokens used');
   if (s.fallback_blocks?.length) bits.push(`${s.fallback_blocks.length} shown as plain boxes (${s.fallback_blocks.join(', ')})`);
   return bits.join(' · ');
 }
 
-$('go').onclick = async () => {
+async function generate(full) {
   const file = $('file').files[0];
   if (!file) return say('Choose a .dxf file first.', true);
-  setBusy(true); clearLog('this run'); $('logbox').open = true; say('Starting…');
+  setBusy(true); clearLog('this run'); $('logbox').open = true; say(full ? 'Starting full quality (several minutes)…' : 'Starting…');
   try {
     const brandId = await resolveBrand(); if (!brandId) return;
-    const fd = new FormData(); fd.append('file', file); fd.append('brand_id', brandId);
+    const fd = new FormData(); fd.append('file', file); fd.append('brand_id', brandId); if (full) fd.append('full', 'true');
     await stream('/api/agent/run', { method: 'POST', body: fd }, ev => {
       if (ev.type === 'progress') progress(ev);
       if (ev.type === 'error') say(ev.message, true);
@@ -228,8 +271,11 @@ $('go').onclick = async () => {
         loadPlans(brandId); loadRuns(brandId); loadLibrary(brandId); loadBrands(brandId);
       }
     });
-  } catch (e) { say(e.message, true); } finally { setBusy(false); }
-};
+  } catch (e) { if (cancelled) { say('Cancelled. The agent stops shortly; nothing was saved from this run.'); logLine('error', 'cancelled by you'); } else say(e.message, true); }
+  finally { setBusy(false); aborter = null; if (cancelled) { const id = $('brand').value; if (id) setTimeout(() => loadRuns(id), 1500); } }
+}
+$('go').onclick = () => generate(false);
+$('full').onclick = () => generate(true);
 
 $('research').onclick = async () => {
   setBusy(true); clearLog('this run'); $('logbox').open = true; say('Researching the brand…');
@@ -243,7 +289,8 @@ $('research').onclick = async () => {
         loadBrands(brandId); loadRuns(brandId);
       }
     });
-  } catch (e) { say(e.message, true); } finally { setBusy(false); }
+  } catch (e) { if (cancelled) { say('Cancelled. The agent stops shortly; nothing was saved from this run.'); logLine('error', 'cancelled by you'); } else say(e.message, true); }
+  finally { setBusy(false); aborter = null; if (cancelled) { const id = $('brand').value; if (id) setTimeout(() => loadRuns(id), 1500); } }
 };
 
 loadBrands().catch(e => say('Cannot reach the server: ' + e.message, true));

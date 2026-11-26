@@ -74,6 +74,11 @@
   #mused { padding:10px 16px; border-bottom:1px solid var(--line); font-size:12px; } #mused a { color:var(--mint2); cursor:pointer; text-decoration:underline; margin-right:10px; }
   @media (max-width:800px) { #mbody { flex-direction:column; overflow:auto; } #mview { min-height:300px; border-right:0; border-bottom:1px solid var(--line); } }
   #mcode { flex:1; margin:0; padding:14px 16px; overflow:auto; font:12px/1.5 ui-monospace, monospace; background:#fbfcfb; border-radius:0 0 14px 14px; white-space:pre-wrap; word-break:break-word; tab-size:2; }
+  #photos { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  #photos .ph { position:relative; aspect-ratio:1; border-radius:8px; overflow:hidden; border:1px solid var(--line); background:#fff; }
+  #photos .ph img { width:100%; height:100%; object-fit:cover; display:block; cursor:zoom-in; }
+  #photos .ph button { position:absolute; top:3px; right:3px; padding:0 6px; font-size:11px; line-height:18px; background:#fffc; color:var(--warn); border-color:var(--line); }
+  #photos .empty { grid-column:1/-1; }
   .hidden { display:none !important; }
   @media (max-width: 800px) { body { grid-template-columns:1fr; grid-template-rows:auto 1fr; height:auto; min-height:100vh; } #stage { min-height:70vh; } }
 </style>
@@ -82,9 +87,20 @@
 <aside>
   <h1>Store 3D</h1>
   <section>
-    <h2>1 · Upload</h2>
-    <label>Store plan (.dxf)</label>
-    <div id="drop" tabindex="0" role="button" aria-label="Choose a DXF file">
+    <h2>Brand</h2>
+    <select id="brand" aria-label="Brand"></select>
+    <input id="other" type="text" class="hidden" placeholder="New brand name" maxlength="80" style="margin-top:8px">
+  </section>
+  <section>
+    <h2>Brand photos</h2>
+    <div id="photos"><div class="empty" style="color:#8a9a95;font-size:12px">Choose a brand.</div></div>
+    <input id="photofile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+    <button id="addphotos" type="button" class="ghost" style="margin-top:8px;width:100%">+ Add photos</button>
+    <div class="muted" style="font-size:11px;margin-top:6px">Your photos of this brand's stores. Saved with the brand; Full quality and Research read them. Images come only from you, never from the web.</div>
+  </section>
+  <section>
+    <h2>Store plan</h2>
+        <div id="drop" tabindex="0" role="button" aria-label="Choose a DXF file">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
       <div class="t1"><b>Choose a file</b> or drag it here</div>
       <div class="t2">AutoCAD .dxf · up to 20 MB</div>
@@ -95,12 +111,11 @@
       <button id="pclear" type="button" class="x" title="Remove file" aria-label="Remove file">✕</button>
     </div>
     <input id="file" type="file" accept=".dxf" hidden>
-    <label for="brand">Brand</label>
-    <select id="brand"></select>
-    <input id="other" type="text" class="hidden" placeholder="New brand name" maxlength="80" style="margin-top:8px">
     <div class="row">
       <button id="go">Generate 3D</button>
-      <button id="research" class="ghost" title="The agent searches the web for this brand's store images and style, then saves its finishes and reusable parts">Research brand</button>
+      <button id="full" class="ghost" title="Claude reads the whole drawing, researches the brand and writes the complete 3D page itself (no library, no template). Slower and costs more, best quality.">Full quality</button>
+      <button id="cancel" class="ghost hidden" title="Stop the running process">Cancel</button>
+      <button id="research" class="ghost" title="The agent reads about the brand on the web (text only) and studies your reference photos if you added any, then saves its finishes and reusable parts">Research brand</button>
     </div>
   </section>
   <section>

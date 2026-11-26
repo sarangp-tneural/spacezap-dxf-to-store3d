@@ -4,7 +4,7 @@ A run = code reads the DXF (extract.py) -> looks up the brand's saved fixtures i
 SDK agent writes ONLY the missing fixture builders (checked, then saved) -> code assembles the page from the fixed
 template (assemble.py). When nothing is missing the agent is not called at all: zero tokens.
 
-"Research brand" runs the agent without a DXF: it studies the brand's real stores on the web and saves the brand
+"Research brand" runs the agent without a DXF: it reads about the brand on the web (text only) and studies the user's own reference photos, then saves the brand
 profile (palette, signage) plus reusable components (materials, storefront, floor, helper functions) that every later
 fixture of that brand builds on.
 
@@ -18,7 +18,6 @@ import queue
 import re
 import threading
 import time
-import urllib.request
 from pathlib import Path
 
 try:                                   # the SDK reads ANTHROPIC_API_KEY from the environment
@@ -27,7 +26,7 @@ try:                                   # the SDK reads ANTHROPIC_API_KEY from th
 except ImportError:
     pass
 
-from . import db
+from . import db, images
 from .assemble import render_page
 from .extract import extract
 from .fixture_check import check_fixture, syntax_ok
@@ -38,7 +37,7 @@ MAX_TURNS = int(os.environ.get("AGENT_MAX_TURNS", "80"))
 MAX_BUDGET_USD = float(os.environ.get("AGENT_MAX_BUDGET_USD", "4"))
 ROOT = Path(__file__).resolve().parents[2]
 JOBS_DIR = Path(os.environ.get("STORE3D_JOBS_DIR", ROOT / "jobs"))
-ASSETS_DIR = Path(os.environ.get("STORE3D_ASSETS_DIR", ROOT / "backend" / "data" / "brand_assets"))
+ASSETS_DIR = images.ASSETS_DIR
 SERVER = "lib"
 
 SYSTEM = """You build the 3D shop-fit library for a retail brand. A page template already draws the store shell, lights,
@@ -72,8 +71,9 @@ first; ctx has THREE, mat, canvasTex, rnd, accent, glow, DATA ...); `floor` = `f
 `storefront` = `function(ctx, arch){...}` that draws the whole shopfront (arch = {glass:[[x0,y0,x1,y1]mm], mainDoor,
 brand}; plan x,y mm -> three (x/1000, -y/1000)), returning {fascia, sign} meshes or nothing. Brand name: ctx.DATA.brand.name.
 
-Search the web only for what you need (the brand's real store look: palette, materials, fixture shapes, signage) and stop
-as soon as you can make confident choices: 2-4 searches. Keep replies short; the work is the saved code."""
+You may use WebSearch / WebFetch to read ABOUT the brand (text only: its store concept, palette, materials, signage, fixture
+style); do not look for or download images, the user's own photos are the only images. Stop as soon as you can make confident
+choices: 2-4 searches. Keep replies short; the work is the saved code."""
 
 
 def new_job(dxf_bytes):
@@ -193,27 +193,6 @@ class Library:
         self.saved_components.append(f"{kind}:{name}")
         return True, "saved"
 
-    def download_image(self, url):
-        if not re.match(r"https?://", url):
-            return False, "only http(s) urls"
-        folder = ASSETS_DIR / self.brand_id
-        folder.mkdir(parents=True, exist_ok=True)
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "store3d-research/1.0"})
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                kind = resp.headers.get("Content-Type", "")
-                if not kind.startswith("image/"):
-                    return False, f"not an image ({kind})"
-                body = resp.read(3_000_001)
-        except Exception as err:
-            return False, f"download failed: {err}"
-        if len(body) > 3_000_000:
-            return False, "image larger than 3 MB"
-        ext = {"image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}.get(kind.split(";")[0], ".jpg")
-        path = folder / f"ref{len(list(folder.iterdir())) + 1}{ext}"
-        path.write_bytes(body)
-        return True, str(path)
-
 
 def build_server(lib):
     from claude_agent_sdk import create_sdk_mcp_server, tool
@@ -247,12 +226,7 @@ def build_server(lib):
         db.save_profile(lib.brand_id, profile)
         return _text("saved")
 
-    @tool("download_image", "Download a reference image of the brand's store to a local file; then Read the path to look at it.", {"url": str})
-    async def download_image(args):
-        ok, msg = lib.download_image(args["url"])
-        return _text(msg if ok else "FAILED: " + msg)
-
-    return create_sdk_mcp_server(SERVER, tools=[get_job_summary, save_fixture, save_component, save_brand_profile, download_image])
+    return create_sdk_mcp_server(SERVER, tools=[get_job_summary, save_fixture, save_component, save_brand_profile])
 
 
 async def _run_agent(prompt, lib, emit, cancel, system=SYSTEM, server_name=SERVER, builtin=("WebSearch", "WebFetch", "Read"),
@@ -380,7 +354,8 @@ def generate(brand_id, dxf_bytes, filename=""):
 
 
 def research(brand_id):
-    """Events for 'Research brand': the agent studies the brand on the web and saves its profile + components."""
+    """Events for 'Research brand': the agent reads about the brand on the web (text search only, no image search) and studies the
+    brand's saved reference photos (uploaded by the user), if any, then saves its profile + components."""
     job_id = db.new_job_id()
     db.create_job(job_id, brand_id, "research")
 
@@ -388,14 +363,19 @@ def research(brand_id):
         emit = recorder(job_id, emit)
         brand = db.get_brand(brand_id)
         lib = Library(brand_id, emit=emit)
-        prompt = (f"Research the retail brand '{brand['name']}': how its stores actually look (search the web; use download_image on "
-                  f"2-4 good store-interior photos and Read them). Then save: (1) save_brand_profile with tagline, palette "
+        refs = images.paths(brand_id)
+        look = "how its stores actually look (use WebSearch to read about the brand's store concept, palette, materials, signage; text only, no image search)"
+        if refs:
+            look += (f"; the user also supplied {len(refs)} reference photos: Read each of these files and let them decide the look: "
+                     + ", ".join(str(p) for p in refs))
+        look += "."
+        prompt = (f"Research the retail brand '{brand['name']}': {look} Then save: (1) save_brand_profile with tagline, palette "
                   f"{{accent, accent2}} (hex), sign {{fg, bg}} for the shopfront sign; (2) a `materials` component recolouring/"
                   f"replacing mat.* with the brand's real finishes (floor, wall, wood, metal, glass); (3) optionally a `floor` and a "
                   f"`storefront` component if the brand has a distinctive one; (4) 2-5 `helper` functions for this brand's "
                   f"recurring shop-fit pieces (e.g. wall display bay, glass counter, cash desk) that later fixtures can call. "
                   f"Components are saved to the database and reused for every {brand['name']} store.")
-        usage = asyncio.run(_run_agent(prompt, lib, emit, cancel))
+        usage = asyncio.run(_run_agent(prompt, lib, emit, cancel, builtin=("WebSearch", "WebFetch", "Read")))
         summary = {"components": lib.saved_components, **usage}
         db.update_job(job_id, status="cancelled" if cancel.is_set() else "done", tokens_in=usage["tokens_in"], tokens_out=usage["tokens_out"],
                       cost_usd=usage["cost_usd"], message=json.dumps(summary), finished_at=time.time())
