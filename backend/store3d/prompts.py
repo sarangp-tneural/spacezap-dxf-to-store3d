@@ -211,3 +211,70 @@ def layout_message(scene, report, rules, movable, fixed, feedback):
         parts.append("FEEDBACK from the code on your earlier moves:\n- " + "\n- ".join(feedback))
     parts.append("Propose moves. Reply with the JSON only.")
     return "\n\n".join(parts)
+
+
+INTERPRET_TEMPLATE = """\
+You read store floor plans drawn in CAD (DXF). You get an INVENTORY of one drawing: its layers (entity types, counts,
+bounding box in mm, whether polylines are closed), its blocks (what they contain, how often and where they are placed),
+and every text in it, including the title block on the sheet. Nothing about the drawing is assumed: the layer names,
+the drawing style and even the language can be anything. Tell the code HOW TO READ it. You never output coordinates.
+
+For every layer choose a role:
+  wall, outline (the store boundary), wall_outline (one line that is both: common when the only wall is the outline),
+  column, door, glass (shopfront), partition, fixture (shelves, tables, counters drawn on this layer),
+  zone (a named area such as back of house), annotation (text, dimensions, hatching, title), ignore (sheet frame,
+  reference or construction lines, anything that is not the store).
+and how its geometry is read (read_as):
+  polygon     closed shapes are the thing itself (a wall ring, a column);
+  centreline  lines or open paths are the middle of something thin: the code thickens them (set thickness_mm, 150 if unsure; else 0);
+  segments    loose lines that join into closed shapes;
+  footprints  each closed shape is one object's outline (a fixture drawn as a rectangle).
+For every block that matters choose a kind: fixture (a placed object), container (a symbol that holds a whole drawing
+or many objects: open it up), door, symbol (north arrow, tick, title block), ignore.
+
+store_layer: the layer whose largest outline is the store itself (null if unsure). Ignore the sheet frame, a copy of
+the plan placed far away, and other floors.
+facts: brand and store_type from titles and labels (empty string if unknown), stated_area_sqm in square metres if the
+drawing states one (convert sq ft to square metres; null if none), rooms (names written inside the store, for example
+Toilet, Clinic), front_side: the side of the plan with the shopfront / main door, as '-y' (bottom), '+y', '-x', '+x', or 'unknown'.
+fixtures_present: true only if the model really contains placed fixtures or furniture (not just walls, columns and doors).
+notes: one or two sentences on anything odd.
+A layer may be listed even if empty; list every layer given. Reply with the JSON only."""
+
+
+def interpret_message(inventory, problems=None, previous=None, brand_hint=None):
+    parts = []
+    if brand_hint:
+        parts.append(f"USER BRAND HINT: {brand_hint}")
+    parts.append("INVENTORY:\n" + json.dumps(inventory, separators=(",", ":")))
+    if problems:
+        parts.append("YOUR PREVIOUS READING WAS:\n" + json.dumps(previous, separators=(",", ":")) +
+                     "\nCODE APPLIED IT AND FOUND THESE PROBLEMS. Read the drawing again and fix them:\n" +
+                     "\n".join(f"- {p}" for p in problems))
+    return "\n\n".join(parts)
+
+
+PROGRAMME_TEMPLATE = """\
+The store plan you are given has walls, columns and doors but NO fixtures: it is an empty survey. Propose what a store of
+this brand and type normally holds, as a PROGRAMME. You give no coordinates: code places each item using the real
+walls, doors and clearances, and drops what does not fit.
+
+For every kind of fixture: name (short, specific, e.g. "Frame wall unit", "Billing counter", "Display island"), role
+(wall_unit, floor_unit, till, seating, storage, equipment, other), count, width_mm (its long side), depth_mm, height_mm,
+and placement, one of:
+  wall_run:left | wall_run:right | wall_run:back | wall_run:front   units side by side along that wall (left/right as a
+        customer sees them walking in from the entrance, back = the far wall, front = the shopfront wall);
+  island, centre_feature   free-standing pieces in the middle, with aisles around them;
+  counter:back_left | counter:back_centre | counter:back_right   the till / billing counter, in the back third;
+  room:back_left | room:back_right   an enclosed room in a back corner (testing room, fitting room, stock) as one box.
+Use sizes real fixtures have (wall units 400 to 600 deep, islands 600 to 1200 wide, counters 1200 to 2400 long).
+Fit the amount to the floor area: do not ask for more than the floor can hold with 1200 mm aisles, and keep the
+entrance and the doors clear. Follow the user's guidelines if given. A short note says what you assumed.
+Reply with the JSON only."""
+
+
+def programme_message(brief, guidelines=None):
+    parts = ["STORE (millimetres, plan origin at the outline's lower-left corner):\n" + json.dumps(brief, separators=(",", ":"))]
+    if guidelines:
+        parts.append("USER GUIDELINES:\n" + guidelines)
+    return "\n\n".join(parts)

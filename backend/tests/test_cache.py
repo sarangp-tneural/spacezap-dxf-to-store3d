@@ -84,6 +84,7 @@ class FakeClaude:
         self.brand, self.sub_brands = brand, list(sub_brands)
         self.global_calls, self.asked, self.lock, self.texts, self.role_calls = 0, [], threading.Lock(), [], 0
         self.messages = SimpleNamespace(stream=self.stream)
+        self.read_calls = 0                                      # "how to read the drawing" calls
 
     @property
     def calls(self):
@@ -93,7 +94,12 @@ class FakeClaude:
     def stream(self, **kwargs):
         text = kwargs["messages"][0]["content"]
         self.texts.append(text)
-        if "TASK GLOBAL" in text:
+        if "INVENTORY:" in text:                                 # how to read the drawing: no opinion, keywords decide
+            with self.lock:
+                self.read_calls += 1
+            reply = {"layers": [], "blocks": [], "store_layer": None, "fixtures_present": True, "notes": "",
+                     "facts": {"brand": "", "store_type": "", "stated_area_sqm": None, "rooms": [], "front_side": "unknown"}}
+        elif "TASK GLOBAL" in text:
             digest = json.loads(text.split("DIGEST of the store plan (JSON):\n")[1].split("\n\n")[0])
             with self.lock:
                 self.global_calls += 1

@@ -117,6 +117,16 @@ class DesignCache:
         data = self._fixtures()
         return {b: v for b, v in data.items() if brand is None or b == slug(brand)}
 
+    # ------------------------------------------------------------------ interpretations
+
+    def get_interpretation(self, fingerprint):
+        """How Claude read a drawing with these layer and block names (see interpret.py), or None."""
+        return read_json(self.root / "interpretations" / f"{slug(fingerprint)}.json", None)
+
+    def put_interpretation(self, fingerprint, interp):
+        if interp.get("source") == "claude":
+            write_json(self.root / "interpretations" / f"{slug(fingerprint)}.json", interp)
+
     # ------------------------------------------------------------------ brands
 
     def get_brand(self, brand):

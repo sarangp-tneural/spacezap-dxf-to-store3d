@@ -9,11 +9,15 @@ With a DesignCache, Claude is only asked for what the cache does not already kno
 import os
 import time
 
-from .ai import AIError, assign_roles, design_fixtures, design_global, make_client, total_usage
+from .ai import (AIError, assign_roles, design_fixtures, design_global, interpret_plan, make_client, propose_programme,
+                 total_usage)
 from .cache import MIN_COVERAGE, slug  # noqa: F401
 from .config import Config
 from .digest import build_digest
-from .parse import DxfError, build_geometry, parse_dxf
+from .interpret import check_geometry, keyword_interpretation
+from .inventory import build_inventory, fingerprint
+from .parse import DxfError, build_geometry, load_doc, parse_dxf
+from .programme import place_programme
 from .prompts import fixture_blocks
 from .rules import evaluate as evaluate_rules
 from .scene import build_scene
@@ -127,6 +131,70 @@ def design_with_cache(digest, cache, brand_hint, guidelines, config, client, reg
     return design, info, brand_id, list(new_fixtures), global_new, notes
 
 
+def programme_brief(geo, digest, facts):
+    """What Claude needs to propose a layout for an empty store: size, doors, rooms, brand. No drawing detail."""
+    w, d = geo["size"]
+    return {"size_mm": geo["size"], "floor_area_sqm": round(w * d / 1e6, 1), "outline": digest["outline"],
+            "front_side": digest["front_side"], "doors": [x["b"] for x in geo["doors"]],
+            "columns": [x["b"] for x in geo["columns"]], "brand": facts.get("brand"), "store_type": facts.get("store_type"),
+            "stated_area_sqm": facts.get("stated_area_sqm"), "rooms_named_in_drawing": facts.get("rooms"),
+            "texts": digest["sheet_texts"][:25]}
+
+
+MIN_FIXTURES = 6                   # fewer than this read from the drawing: treat the plan as having none (junk blocks, a stray symbol)
+MAX_REREADS = 2                    # second looks Claude gets when code finds the reading implausible
+
+
+def read_drawing(source, cache, client, config, brand_hint, regenerate, label, say):
+    """Understand the drawing before using it: inventory -> Claude says how to read it -> code reads it -> code checks
+    the result and, if it looks wrong, Claude gets the problems and reads again. Falls back to layer-name keywords
+    when there is no AI. Returns (parsed, geo, interp, usages, notes). Raises DxfError only if nothing drawable exists."""
+    usages, notes = [], []
+    doc = load_doc(source)
+    inventory = build_inventory(doc)
+    fp = fingerprint(inventory)
+    interp = cache.get_interpretation(fp) if cache and not regenerate else None
+    from_cache = interp is not None
+    if interp is None and client is not None:
+        say("interpret", "Asking Claude how to read the drawing")
+        try:
+            interp, usage = interpret_plan(inventory, brand_hint=brand_hint, config=config, client=client, label=label)
+            usages.append(usage)
+        except AIError as err:
+            notes.append(f"could not ask Claude how to read the drawing: {err}")
+    interp = interp or keyword_interpretation(inventory)
+
+    last_error, geo, parsed = None, None, None
+    for attempt in range(MAX_REREADS + 1):
+        try:
+            parsed = parse_dxf(doc, interp)
+            geo, last_error = build_geometry(parsed, None, interp), None
+            problems = check_geometry(geo, interp)
+        except DxfError as err:
+            geo, last_error, problems = None, err, [str(err)]
+        if not problems or client is None or attempt == MAX_REREADS:
+            break
+        say("interpret", "Something looks wrong with the reading; asking Claude to look again")
+        try:
+            interp, usage = interpret_plan(inventory, problems, interp, brand_hint, config, client, label)
+            usages.append(usage)
+            from_cache = False
+        except AIError as err:
+            notes.append(f"second reading failed: {err}")
+            break
+    if geo is None:
+        raise last_error
+    stated = (interp.get("facts") or {}).get("stated_area_sqm")
+    measured = geo["size"][0] * geo["size"][1] / 1e6
+    if stated and not 0.75 <= measured / stated <= 1.25 and not problems:     # the outline is a bounding box: only a rough check
+        notes.append(f"the drawing states about {stated:g} m2 but the store outline measures about {measured:.0f} m2")
+    if problems:
+        notes.append("the drawing may be misread: " + "; ".join(problems))
+    elif cache and interp["source"] == "claude" and not from_cache:
+        cache.put_interpretation(fp, interp)
+    return parsed, geo, interp, usages, notes
+
+
 def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=None, config=None, client=None,
                  cache=None, regenerate=False, self_check=None, progress=None):
     """source: path or bytes. design: a ready-made Claude design (skips Claude and the cache, for tests/replays).
@@ -141,9 +209,47 @@ def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=Non
     name = name or (os.path.basename(str(source)) if not isinstance(source, (bytes, bytearray)) else "upload.dxf")
 
     say("parse", "Reading the DXF")
-    parsed = parse_dxf(source)                                   # step 1
-    geo = build_geometry(parsed)                                 # roles guessed from layer names
+    config = config or Config.from_env()
+    read_client, read_error = client, None
+    if read_client is None and design is None:
+        try:
+            read_client = make_client(config)
+        except AIError as err:
+            read_error = err
+    read_usages = []
+    if design is None:                                           # step 1: understand and read the drawing
+        parsed, geo, interp, read_usages, read_notes = read_drawing(source, cache, read_client, config, brand_hint,
+                                                                    regenerate, name, say)
+        warnings += read_notes
+    else:                                                        # a ready-made design (tests / replays): keyword reading
+        parsed = parse_dxf(source)
+        interp = None
+        geo = build_geometry(parsed)
+    facts = (interp or {}).get("facts") or {}
+    brand_hint = brand_hint or facts.get("brand") or None
     digest = build_digest(parsed, geo)                           # step 2
+    if digest["front_side"] is None and facts.get("front_side") in ("-y", "+y", "-x", "+x"):
+        digest["front_side"] = facts["front_side"]
+
+    programme = None
+    if design is None and len(geo["items"]) < MIN_FIXTURES:       # an empty survey (or fixtures we cannot read): Claude proposes, code places
+        if read_client is None:
+            warnings.append("this plan has no fixtures, so only the walls are shown (no AI key to propose a layout)")
+        else:
+            say("programme", "The plan has no fixtures: asking Claude what a store like this holds")
+            try:
+                reply, usage = propose_programme(programme_brief(geo, digest, facts), guidelines, config, read_client, name)
+                read_usages.append(usage)
+                items, unplaced = place_programme(geo, reply["fixtures"], digest["front_side"])
+                geo["items"] = items
+                asked = sum(max(1, f["count"]) for f in reply["fixtures"])
+                programme = {"proposed": True, "requested": asked, "placed": len(items), "unplaced": unplaced,
+                             "note": reply["note"]}
+                digest = build_digest(parsed, geo)
+                if digest["front_side"] is None and facts.get("front_side") in ("-y", "+y", "-x", "+x"):
+                    digest["front_side"] = facts["front_side"]
+            except AIError as err:
+                warnings.append(f"no fixtures in the plan and Claude could not propose a layout: {err}")
 
     say("design", "Working out what is in the plan")
     if design is None:                                           # step 3 (with the design cache)
@@ -160,6 +266,12 @@ def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=Non
             warnings += notes
             if ai_error and (info["missing_blocks"] or notes):    # only worth saying if the AI was actually needed
                 warnings.insert(0, f"AI unavailable: {ai_error}")
+
+    if read_usages:                                              # the reading calls count towards the totals
+        for key in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens"):
+            info[key] = info.get(key, 0) + sum(u[key] for u in read_usages)
+        info["calls"] = info.get("calls", 0) + len(read_usages)
+        info["seconds"] = round(info.get("seconds", 0) + sum(u["seconds"] for u in read_usages), 1)
 
     say("validate", "Checking the design")
     clean, validation_warnings = validate_design(design, digest)  # step 4
@@ -179,14 +291,20 @@ def dxf_to_scene(source, name=None, brand_hint=None, guidelines=None, design=Non
                                        "main_door_block": main}, force=regenerate)
 
     try:                                                         # Claude's layer roles may change the geometry
-        geo2 = build_geometry(parsed, clean["layer_roles"])
+        geo2 = build_geometry(parsed, None if interp and interp["source"] == "claude" else clean["layer_roles"], interp)
         digest = build_digest(parsed, geo2)
+        if programme:                                            # proposed fixtures are not in the drawing: keep them
+            geo2["items"] = geo["items"]
         geo = geo2
     except DxfError as err:
         warnings.append(f"layer roles gave no usable geometry ({err}); keyword roles kept")
 
     say("scene", "Building the 3D scene")
     scene = build_scene(name, geo, clean, digest, warnings)       # step 5
+    if programme:
+        scene["programme"] = programme
+        scene["assumptions"].append(f"The drawing has no fixtures: Claude proposed {programme['placed']} fixtures "
+                                    f"({programme['note']}) and code placed them. This is a suggestion, not the real layout.")
 
     wanted = config.self_check if self_check is None and config else bool(self_check)
     if wanted and client is not None and design_given is False:   # step 7 (optional)

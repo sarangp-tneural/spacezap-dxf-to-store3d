@@ -78,7 +78,9 @@ def test_brand_hint_and_guidelines_reach_claude(tmp_path):
     r = client.post("/api/scene", files={"file": ("plan.dxf", V.read_bytes()), "guidelines": ("g.txt", b"Use deep green.")},
                     data={"brand_hint": "Acme Gold"})
     assert r.status_code == 200
-    assert all("Use deep green." in t and "Acme Gold" in t for t in fake.texts) and fake.texts
+    designs = [t for t in fake.texts if "INVENTORY:" not in t]          # the design calls get hint and guidelines
+    assert all("Use deep green." in t and "Acme Gold" in t for t in designs) and designs
+    assert all("Acme Gold" in t for t in fake.texts if "INVENTORY:" in t)   # the reading call gets the hint too
 
 
 def test_not_a_dxf(tmp_path):

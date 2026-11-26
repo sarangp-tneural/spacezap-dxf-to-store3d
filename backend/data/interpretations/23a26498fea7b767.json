@@ -1,0 +1,135 @@
+{
+ "blocks": {
+  "92.52": "fixture",
+  "92.5m1": "fixture",
+  "CB 3": "fixture",
+  "CB VANITY": "fixture",
+  "CB VM": "fixture",
+  "CB2": "fixture",
+  "CB4": "fixture",
+  "CB5": "container",
+  "CB6": "fixture",
+  "EE 2": "fixture",
+  "EE 3": "fixture",
+  "ES2": "fixture",
+  "ES3": "fixture",
+  "ES4": "fixture",
+  "LITV": "fixture",
+  "M3": "fixture",
+  "MIRROR": "fixture",
+  "P0_01": "ignore",
+  "P0_02": "ignore",
+  "P0_03": "ignore",
+  "P0_POST": "symbol",
+  "P4_01": "ignore",
+  "P4_02": "ignore",
+  "RW2": "fixture",
+  "boh_table": "fixture",
+  "door_s_750": "door",
+  "doors_d_1500": "door",
+  "rr": "container",
+  "spinner": "fixture",
+  "storage_rack": "fixture"
+ },
+ "facts": {
+  "brand": "",
+  "front_side": "-y",
+  "rooms": [
+   "BOH",
+   "Vanity"
+  ],
+  "stated_area_sqm": null,
+  "store_type": "jewellery"
+ },
+ "fixtures_present": true,
+ "layers": {
+  "1. EE": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "2. MINIMAL": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "3. CELEBRATION": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "4. ETHNIC SILVER": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "5. REGAL WEDDING": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "5.POS": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "6.VM": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "BOH": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "C - DOOR OPENING": {
+   "read_as": "footprints",
+   "role": "door",
+   "thickness_mm": null
+  },
+  "GLASS": {
+   "read_as": "polygon",
+   "role": "glass",
+   "thickness_mm": null
+  },
+  "PARTITION": {
+   "read_as": "footprints",
+   "role": "partition",
+   "thickness_mm": null
+  },
+  "TNAI REF": {
+   "read_as": "polygon",
+   "role": "ignore",
+   "thickness_mm": null
+  },
+  "WALL": {
+   "read_as": "centreline",
+   "role": "wall",
+   "thickness_mm": 150
+  },
+  "WALL_HATCH": {
+   "read_as": "polygon",
+   "role": "annotation",
+   "thickness_mm": null
+  },
+  "boh_outline": {
+   "read_as": "polygon",
+   "role": "zone",
+   "thickness_mm": null
+  },
+  "door": {
+   "read_as": "footprints",
+   "role": "door",
+   "thickness_mm": null
+  },
+  "store outline": {
+   "read_as": "polygon",
+   "role": "outline",
+   "thickness_mm": null
+  }
+ },
+ "notes": "Jewellery store (likely) with a long narrow plan; the glass shopfront and main door sit at the low-y end. TNAI REF is a far larger reference frame and is ignored. The WALL polylines are open, so they are read as centrelines.",
+ "source": "claude",
+ "store_layer": "store outline"
+}

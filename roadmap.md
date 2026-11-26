@@ -289,6 +289,18 @@ Only when asked.
 - [x] **6.3** Multiple runs uploaded together → shown as options.
 - [x] **6.4** (Stretch) Claude proposes new fixture positions as JSON → `rules.py` checks → failures sent back → max 3 rounds. Code has the final say.
 
+### Phase 7 — Any DXF, any brand (Claude interprets, code measures)
+Why: plans that do not follow the drawing style of the first 17 (open outline walls, a drawing packed in one block, fixtures drawn as plain shapes, empty surveys) were rejected before Claude was asked anything.
+- [x] **7.1** `inventory.py`: a neutral summary of everything in the file (all layers, blocks, texts incl. the title block on the sheet) instead of only what the parser already understands.
+- [x] **7.2** Claude "interpretation" call (`interpret_plan`): layer roles + how to read each (`polygon`, `centreline`, `segments`, `footprints`), block kinds (fixture / container / door / symbol), which layer is the store, facts from the title block. No coordinates. Cached per drawing fingerprint; keyword guess is the offline fallback.
+- [x] **7.3** Generic readers in `parse.py` driven by the interpretation: thicken centre-lines into walls, open container blocks, move a copy of the layout onto the store, closed shapes as fixtures, door/glass as lines, ignore drawings far from the store. The 17 test plans read exactly as before.
+- [x] **7.4** Repair loop: code checks the reading (no walls, implausible size, a "fixture" as big as the store, fixtures expected but none read) and gives Claude the problems for a second look (max 2). Upload no longer rejects "no walls" before Claude is asked.
+- [x] **7.5** Empty survey (fewer than 6 fixtures): Claude proposes a programme in words (`wall_run:left`, `island`, `counter:back_right`, `room:back_left`); `programme.py` places it with real clearances and drops what does not fit. Marked as proposed in the scene.
+- [ ] **7.6** Rules that adapt: a rule-template library; Claude turns the brand's guidelines text into enabled rules, parameter changes and new rules; stored on the brand record.
+- [ ] **7.7** Run all 25 local DXFs (17 test plans + 8 in Downloads) end to end and record the results.
+
+---
+
 ---
 
 ## 7. Rules for Claude Code while building
@@ -324,4 +336,5 @@ Only when asked.
 | 2026-11-25 | 5.1-5.5 | pyproject.toml (pip install ./backend), Config object replaces settings dict, parts_spec.md moved into the package, examples (library, FastAPI mount, viewer only), README. Verified in fresh venvs: install, library from an empty folder, FastAPI mount, pip install -e .[dev] + 357 tests |
 | 2026-11-25 | 6.1-6.4 | rules.py + rules.json (9 retail rules), fixture roles (Claude tags, one-call backfill for cached designs), rule panel with 3D highlight, several DXFs as layout options with a comparison table, optimize.py (Claude proposes moves, code checks and scores, max 3 rounds), /api/rules and /api/layout; 387 tests, 16 browser checks. Live: vijay2 3/9 -> 5/9 rules with 9 valid moves |
 | 2026-11-26 | — | UI theme from the Titan demo page (neutral): mint/ink chrome, Space Grotesk + Inter, light/dark, option strip with mini plans, rules score block, floating tools, labels/zone names, hover tooltip, walk pad; ACES lighting, tiled zone floors, glass mullions, wall edge lines. No brand names added. 16 browser checks pass |
+| 2026-11-26 | 7.1-7.5 | inventory.py, interpret.py (Claude reads the drawing: roles, read_as, containers, facts), generic readers + repair loop in parse.py/pipeline.py, programme.py for empty surveys. 401 tests. Live: Mumbai_Eye_plus (empty survey) -> Titan Eye+ found from the title block, 17 proposed fixtures, 6/9 rules; Sujatha_Nagar 30 fixtures; Sea_wood_mall_titan reads as one drawing; 17 test plans unchanged |
 | 2026-11-25 | — | Roadmap replaced by v3 (Claude designs fixtures as parts; old 0.2 golden extraction dropped, inspect task renumbered 0.2) |

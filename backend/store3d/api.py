@@ -25,11 +25,12 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from .ai import AIError, make_client
 from .cache import DesignCache
 from .config import Config
-from .parse import DxfError, build_geometry, parse_dxf
+from .parse import DxfError, load_doc, unit_scale
 from .optimize import improve_layout
 from .rules import evaluate as evaluate_rules
 from .pipeline import dxf_to_scene
 
+DRAWING_TYPES = ("LWPOLYLINE", "POLYLINE", "LINE", "INSERT")
 MAX_GUIDELINES_CHARS = 20000
 HEARTBEAT_S = 10
 
@@ -100,8 +101,11 @@ def create_router(config=None, client=None):
         data = await file.read(max_bytes() + 1)
         if len(data) > max_bytes():
             return error(413, "too_large", f"the file is larger than {max_bytes() // (1024 * 1024)} MB")
-        try:                                              # cheap checks now, so errors come back as proper statuses
-            build_geometry(parse_dxf(data))
+        try:                                              # cheap checks now (no AI): is it a DXF, are the units usable, is there any drawing
+            doc = load_doc(data)
+            unit_scale(doc)
+            if not any(e.dxftype() in DRAWING_TYPES for e in doc.modelspace()):
+                raise DxfError("no walls found: the model has no lines, polylines or blocks to read", "no_walls")
         except DxfError as err:
             return error(422 if err.code != "not_a_dxf" else 400, err.code, str(err))
         text = None

@@ -22,8 +22,10 @@ import anthropic
 import base64
 
 from .config import Config
-from .prompts import (LAYOUT_TEMPLATE, ROLES, ROLES_TEMPLATE, fixture_blocks, fixtures_message, global_message,
-                      layout_message, review_system_prompt, review_text, roles_message, system_prompt)
+from .programme import PLACEMENTS
+from .interpret import BLOCK_KINDS, READ_AS, ROLES as LAYER_ROLES, normalise
+from .prompts import (INTERPRET_TEMPLATE, LAYOUT_TEMPLATE, ROLES, ROLES_TEMPLATE, fixture_blocks, fixtures_message, global_message,
+                      interpret_message, layout_message, programme_message, PROGRAMME_TEMPLATE, review_system_prompt, review_text, roles_message, system_prompt)
 
 GLOBAL_MAX_TOKENS = 8000
 CHUNK_MAX_TOKENS = 16000
@@ -303,6 +305,62 @@ def propose_moves(scene, report, rules, movable, fixed, feedback, config=None, c
     client = client or make_client(config)
     return call_json(client, config, layout_message(scene, report, rules, movable, fixed, feedback), MOVES_SCHEMA,
                      GLOBAL_MAX_TOKENS, label, "layout", system=LAYOUT_TEMPLATE, effort="high")
+
+
+INTERPRET_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["layers", "blocks", "store_layer", "facts", "fixtures_present", "notes"],
+    "properties": {
+        "layers": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False, "required": ["layer", "role", "read_as", "thickness_mm"],
+            "properties": {"layer": {"type": "string"}, "role": {"type": "string", "enum": LAYER_ROLES},
+                           "read_as": {"type": "string", "enum": READ_AS},
+                           "thickness_mm": {"type": "integer"}}}},
+        "blocks": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False, "required": ["block", "kind"],
+            "properties": {"block": {"type": "string"}, "kind": {"type": "string", "enum": BLOCK_KINDS}}}},
+        "store_layer": {"type": ["string", "null"]},
+        "facts": {"type": "object", "additionalProperties": False,
+                  "required": ["brand", "store_type", "stated_area_sqm", "rooms", "front_side"],
+                  "properties": {"brand": {"type": "string"}, "store_type": {"type": "string"},
+                                 "stated_area_sqm": {"type": ["number", "null"]}, "rooms": STRINGS,
+                                 "front_side": {"type": "string", "enum": ["-y", "+y", "-x", "+x", "unknown"]}}},
+        "fixtures_present": {"type": "boolean"},
+        "notes": {"type": "string"},
+    },
+}
+
+
+def interpret_plan(inventory, problems=None, previous=None, brand_hint=None, config=None, client=None, label=""):
+    """Claude reads the inventory and says how to read the drawing. With `problems` (and the `previous` reading)
+    it is a second look after code found something wrong. Returns (interpretation dict, usage). Raises AIError."""
+    config = config or Config.from_env()
+    client = client or make_client(config)
+    reply, usage = call_json(client, config, interpret_message(inventory, problems, previous, brand_hint),
+                             INTERPRET_SCHEMA, GLOBAL_MAX_TOKENS, label, "interpret", system=INTERPRET_TEMPLATE)
+    return normalise(reply, inventory), usage
+
+
+PROGRAMME_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["fixtures", "note"],
+    "properties": {
+        "fixtures": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["name", "role", "count", "width_mm", "depth_mm", "height_mm", "placement"],
+            "properties": {"name": {"type": "string"}, "role": {"type": "string", "enum": FIXTURE_ROLES},
+                           "count": {"type": "integer"}, "width_mm": {"type": "integer"}, "depth_mm": {"type": "integer"},
+                           "height_mm": {"type": "integer"}, "placement": {"type": "string", "enum": PLACEMENTS}}}},
+        "note": {"type": "string"},
+    },
+}
+
+
+def propose_programme(brief, guidelines=None, config=None, client=None, label=""):
+    """The plan has no fixtures: Claude says what a store like this holds and where in words (no coordinates).
+    `brief` = {size, doors, front_side, rooms, brand, store_type, ...}. Returns (reply, usage). Raises AIError."""
+    config = config or Config.from_env()
+    client = client or make_client(config)
+    return call_json(client, config, programme_message(brief, guidelines), PROGRAMME_SCHEMA, GLOBAL_MAX_TOKENS, label,
+                     "programme", system=PROGRAMME_TEMPLATE, effort="high")
 
 
 TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")

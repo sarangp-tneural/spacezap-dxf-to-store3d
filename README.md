@@ -151,6 +151,20 @@ from store3d.rules import evaluate
 report = evaluate(scene)        # {"passed": 3, "total": 9, "rules": [{"id", "title", "passed", "message", "items": [...]}, ...]}
 ```
 
+## 5b. Plans that do not look like the usual ones
+
+Before anything is built, Store3D asks Claude how to *read* the drawing (`interpret.py`). Claude sees an inventory
+(`inventory.py`): every layer with its entity types and extent, every block, and all text including the title block
+on the sheet. It answers in a fixed vocabulary, never in coordinates: which layer is the wall or the store outline,
+whether a line is the middle of a wall (the code thickens it), which block is a whole drawing to open up, which
+closed shapes are fixtures, what the brand and store type are. Code reads the drawing that way and checks the result;
+if it looks wrong (no walls, a "fixture" as large as the store ...) Claude gets the problems and reads again (twice at
+most). Without an API key, layer-name keywords do the reading. The reading is cached per drawing style.
+
+A plan with almost no fixtures (an empty survey) gets a *proposed* layout: Claude says what such a store holds ("frame
+walls on both sides, two islands, a till at the back right") and `programme.py` places it with the real clearances,
+dropping what does not fit. The scene says so in its assumptions (`scene["programme"]`).
+
 ## 6. Brand guidelines
 
 Upload a `.txt` or `.md` file with the page (or pass `guidelines="..."` to `dxf_to_scene`). It is sent to Claude, which is

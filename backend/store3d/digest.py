@@ -71,6 +71,12 @@ def build_digest(parsed, geo):
         row["n"] += 1
         row["types"][e["type"]] = row["types"].get(e["type"], 0) + 1
 
+    for it in geo["items"]:                      # fixtures that are not from the drawing (a proposed layout) still sit on a layer
+        row = layers.setdefault(it["layer"], {"n": 0, "types": {}, "guess": "fixture"})
+        if it["layer"] not in {e["layer"] for e in parsed["entities"]}:
+            row["n"] += 1
+            row["types"]["insert"] = row["types"].get("insert", 0) + 1
+
     # blocks: one row per distinct block name (fixtures and doors only, not 60 partition strips)
     blocks = {}
     for it in geo["items"] + geo["doors"]:
@@ -85,7 +91,8 @@ def build_digest(parsed, geo):
     rows = [[i["id"], i["layer"], i["block"], *i["b"], i["rot"], wall_side(i["b"], walls)] for i in geo["items"]]
     doors = [[d["id"], d["layer"], d["block"], *d["b"], d["rot"], d["w"]] for d in geo["doors"]]
 
-    glass_side = side_of(geo["glass"][0]["b"], size) if geo["glass"] else None
+    front = geo["glass"][0]["b"] if geo["glass"] else (geo["doors"][0]["b"] if geo["doors"] else None)
+    glass_side = side_of(front, size) if front else None
     texts = [[e["layer"], clean_text(e["text"])] for e in parsed["entities"] if e["type"] == "text"]
 
     return {
@@ -105,12 +112,13 @@ def build_digest(parsed, geo):
         "counts": {"walls": len(geo["walls"]), "columns": len(geo["columns"]),
                    "partitions": len(geo["partitions"]), "fixtures": len(rows)},
         "texts": texts,
+        "sheet_texts": list(dict.fromkeys(clean_text(t["text"])[:70] for t in parsed.get("sheet_texts", []) if clean_text(t["text"])))[:40],
     }
 
 
-def dxf_to_digest(source, roles=None):
-    parsed = parse_dxf(source)
-    geo = build_geometry(parsed, roles)
+def dxf_to_digest(source, roles=None, interp=None):
+    parsed = parse_dxf(source, interp)
+    geo = build_geometry(parsed, roles, interp)
     return build_digest(parsed, geo), geo
 
 

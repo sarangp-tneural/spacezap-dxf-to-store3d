@@ -1,0 +1,64 @@
+{
+ "brand": {
+  "confidence": 0.3,
+  "id": "giva",
+  "name": "GIVA"
+ },
+ "date": "2026-11-26",
+ "layer_roles": {
+  "0": "fixture",
+  "1. EE": "fixture",
+  "2. MINIMAL": "fixture",
+  "3. CELEBRATION": "fixture",
+  "4. ETHNIC SILVER": "fixture",
+  "5. REGAL WEDDING": "fixture",
+  "5.POS": "fixture",
+  "6.VM": "fixture",
+  "BA-Column": "column",
+  "BA-Wall": "wall",
+  "BOH": "fixture",
+  "C - DOOR OPENING": "door",
+  "GLASS": "glass",
+  "PARTITION": "partition",
+  "Rolling Shutter": "ignore",
+  "Store Outline": "outline",
+  "TNAI REF": "ignore",
+  "WALL": "wall",
+  "boh_outline": "zone",
+  "door": "door"
+ },
+ "locked": false,
+ "main_door_block": "doors_d_1500",
+ "store_type": "Jewellery retail store (silver and fashion jewellery)",
+ "sub_brands": [
+  "EE",
+  "MINIMAL",
+  "CELEBRATION",
+  "ETHNIC SILVER",
+  "REGAL WEDDING"
+ ],
+ "theme": {
+  "glass_height_mm": 3000.0,
+  "materials": {
+   "floor": "#d9d4cc",
+   "wall": "#f5f1ea"
+  },
+  "signage": {
+   "front_text": "GIVA"
+  },
+  "sub_brand_colors": {
+   "CELEBRATION": "#a0264a",
+   "EE": "#c9a24b",
+   "ETHNIC SILVER": "#6b7280",
+   "MINIMAL": "#b8c2cc",
+   "REGAL WEDDING": "#7a1f2b"
+  },
+  "wall_height_mm": 3000.0
+ },
+ "zones": {
+  "boh_outline": {
+   "floor": "#bfb8ad",
+   "label": "Back of house"
+  }
+ }
+}

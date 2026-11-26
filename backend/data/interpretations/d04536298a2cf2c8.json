@@ -1,0 +1,149 @@
+{
+ "blocks": {
+  "92.52": "fixture",
+  "92.5m1": "fixture",
+  "BA-New Column": "symbol",
+  "CASH_COUNTER": "fixture",
+  "CB VM": "fixture",
+  "CB1": "fixture",
+  "CB2": "fixture",
+  "CB6": "fixture",
+  "EE 2": "fixture",
+  "EE 3": "fixture",
+  "EE HOTSPOT TABLE": "fixture",
+  "ES2": "fixture",
+  "ES3": "fixture",
+  "IMPULSE": "fixture",
+  "M3": "fixture",
+  "MIRROR": "fixture",
+  "P0_01": "symbol",
+  "P4_01": "symbol",
+  "P4_02": "symbol",
+  "POS_BACK": "fixture",
+  "POS_GIFT": "fixture",
+  "RW2": "fixture",
+  "UPS": "fixture",
+  "boh_table": "fixture",
+  "door_s_750": "door",
+  "doors_d_1500": "door",
+  "partition_litv": "fixture",
+  "rr": "container",
+  "spinner": "fixture",
+  "storage_rack": "fixture"
+ },
+ "facts": {
+  "brand": "",
+  "front_side": "-y",
+  "rooms": [
+   "BOH"
+  ],
+  "stated_area_sqm": null,
+  "store_type": "jewellery"
+ },
+ "fixtures_present": true,
+ "layers": {
+  "1. EE": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "2. MINIMAL": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "3. CELEBRATION": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "4. ETHNIC SILVER": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "5. REGAL WEDDING": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "5.POS": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "6.VM": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "BA-Column": {
+   "read_as": "footprints",
+   "role": "column",
+   "thickness_mm": null
+  },
+  "BA-Wall": {
+   "read_as": "polygon",
+   "role": "wall",
+   "thickness_mm": null
+  },
+  "BOH": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "C - DOOR OPENING": {
+   "read_as": "footprints",
+   "role": "door",
+   "thickness_mm": null
+  },
+  "GLASS": {
+   "read_as": "polygon",
+   "role": "glass",
+   "thickness_mm": null
+  },
+  "PARTITION": {
+   "read_as": "centreline",
+   "role": "partition",
+   "thickness_mm": 100
+  },
+  "Rolling Shutter": {
+   "read_as": "centreline",
+   "role": "glass",
+   "thickness_mm": 50
+  },
+  "Store Outline": {
+   "read_as": "centreline",
+   "role": "outline",
+   "thickness_mm": null
+  },
+  "TNAI REF": {
+   "read_as": "polygon",
+   "role": "ignore",
+   "thickness_mm": null
+  },
+  "WALL": {
+   "read_as": "polygon",
+   "role": "wall",
+   "thickness_mm": null
+  },
+  "WALL HAT": {
+   "read_as": "polygon",
+   "role": "annotation",
+   "thickness_mm": null
+  },
+  "boh_outline": {
+   "read_as": "polygon",
+   "role": "zone",
+   "thickness_mm": null
+  },
+  "door": {
+   "read_as": "footprints",
+   "role": "door",
+   "thickness_mm": null
+  }
+ },
+ "notes": "Fixtures are on numbered zone layers (EE, minimal, celebration, etc.) as block inserts. Shopfront with door, glass and rolling shutter at the low-y end; back of house at the high-y end. TNAI REF is a sheet frame.",
+ "source": "claude",
+ "store_layer": "WALL"
+}
