@@ -206,6 +206,7 @@ async function stream(url, init, onEvent) {
 }
 
 function summaryText(s) {
+  if (s.warning) return '⚠ ' + s.warning;
   const bits = [`${s.reused_blocks} fixture types reused`, `${s.generated_blocks} generated`];
   bits.push(s.tokens_out ? `${fmt(s.tokens_out)} output tokens · $${s.cost_usd.toFixed(2)}` : 'no agent tokens used');
   if (s.fallback_blocks?.length) bits.push(`${s.fallback_blocks.length} shown as plain boxes (${s.fallback_blocks.join(', ')})`);
@@ -223,7 +224,7 @@ $('go').onclick = async () => {
       if (ev.type === 'progress') progress(ev);
       if (ev.type === 'error') say(ev.message, true);
       if (ev.type === 'result') {
-        say(summaryText(ev.summary)); show(ev.url); activePlan = ev.job_id;
+        say(summaryText(ev.summary), !!ev.summary.warning); show(ev.url); activePlan = ev.job_id;
         loadPlans(brandId); loadRuns(brandId); loadLibrary(brandId); loadBrands(brandId);
       }
     });

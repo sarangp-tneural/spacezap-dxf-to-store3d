@@ -31,6 +31,7 @@ from . import db
 from .assemble import render_page
 from .extract import extract
 from .fixture_check import check_fixture, syntax_ok
+from . import reading
 
 MODEL = os.environ.get("AGENT_MODEL", "claude-opus-5-5")
 MAX_TURNS = int(os.environ.get("AGENT_MAX_TURNS", "80"))
@@ -254,15 +255,18 @@ def build_server(lib):
     return create_sdk_mcp_server(SERVER, tools=[get_job_summary, save_fixture, save_component, save_brand_profile, download_image])
 
 
-async def _run_agent(prompt, lib, emit, cancel):
-    """Run the SDK agent; returns {tokens_in, tokens_out, cost_usd}."""
+async def _run_agent(prompt, lib, emit, cancel, system=SYSTEM, server_name=SERVER, builtin=("WebSearch", "WebFetch", "Read"),
+                     max_turns=None, budget=None):
+    """Run the SDK agent; returns {tokens_in, tokens_out, cost_usd}. `lib` is a Library (its tools are built here) or an
+    MCP server config (the reading step passes its own)."""
     from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
+    builtin = list(builtin)
+    allowed = [t for t in builtin if t != "Read"] + [f"mcp__{server_name}__*"] + ([f"Read({ASSETS_DIR}/**)"] if "Read" in builtin else [])
     options = ClaudeAgentOptions(
-        model=MODEL, system_prompt=SYSTEM, cwd=str(ROOT),
-        tools=["WebSearch", "WebFetch", "Read"],
-        mcp_servers={SERVER: build_server(lib)},
-        allowed_tools=["WebSearch", "WebFetch", f"mcp__{SERVER}__*", f"Read({ASSETS_DIR}/**)"],
-        permission_mode="dontAsk", setting_sources=[], max_turns=MAX_TURNS, max_budget_usd=MAX_BUDGET_USD,
+        model=MODEL, system_prompt=system, cwd=str(ROOT), tools=builtin,
+        mcp_servers={server_name: build_server(lib) if isinstance(lib, Library) else lib},
+        allowed_tools=allowed,
+        permission_mode="dontAsk", setting_sources=[], max_turns=max_turns or MAX_TURNS, max_budget_usd=budget or MAX_BUDGET_USD,
     )
     usage = {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
     gen = query(prompt=prompt, options=options)
@@ -320,7 +324,11 @@ def generate(brand_id, dxf_bytes, filename=""):
         brand = db.get_brand(brand_id)
         try:
             emit({"type": "progress", "message": "Reading the drawing"})
-            data, blocks, notes = extract(dxf_bytes, brand["name"])
+            interp, read_usage, how = reading.read_plan(dxf_bytes, brand["name"], emit, cancel, _run_agent)
+            if cancel.is_set():
+                db.update_job(job_id, status="cancelled")
+                return
+            data, blocks, notes = extract(dxf_bytes, brand["name"], interp=interp)
             have = db.get_fixtures(brand_id)
             missing = {k: v for k, v in blocks.items() if k not in have}
             reused = sum(v["count"] for k, v in blocks.items() if k in have)
@@ -328,6 +336,15 @@ def generate(brand_id, dxf_bytes, filename=""):
                                                  f"{len(blocks) - len(missing)} already in the {brand['name']} library, {len(missing)} to build"})
             usage = {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
             saved = []
+            warning = None
+            n_fix = len(data["fixtures"])
+            if n_fix == 0:
+                warning = ("No fixtures were found in this drawing. It holds only the building shell (walls, columns, doors); "
+                           "the page shows that empty shell.")
+            elif n_fix < reading.MIN_FIXTURES:
+                warning = f"Only {n_fix} fixtures were read from this drawing; it may use blocks that were not recognised."
+            if warning:
+                emit({"type": "progress", "kind": "error", "message": "⚠ " + warning})
             if missing:
                 samples = {}
                 for f in data["fixtures"]:
@@ -347,7 +364,9 @@ def generate(brand_id, dxf_bytes, filename=""):
             still = [k for k in blocks if k not in fixtures]
             html = render_page(data, fixtures, db.get_components(brand_id), brand["profile"])
             result_path(job_id).write_text(html, encoding="utf-8")
-            summary = {"fixtures": len(data["fixtures"]), "reused_blocks": len(blocks) - len(missing), "generated_blocks": len(saved),
+            for k in usage:
+                usage[k] += read_usage[k]
+            summary = {"warning": warning, "reading": how, "fixtures": len(data["fixtures"]), "reused_blocks": len(blocks) - len(missing), "generated_blocks": len(saved),
                        "reused_instances": reused, "fallback_blocks": still, **usage, "notes": notes}
             db.update_job(job_id, status="done", reused=len(blocks) - len(missing), generated=len(saved), tokens_in=usage["tokens_in"],
                           tokens_out=usage["tokens_out"], cost_usd=usage["cost_usd"], message=json.dumps(summary), finished_at=time.time())

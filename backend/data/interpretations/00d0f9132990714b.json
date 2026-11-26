@@ -1,0 +1,53 @@
+{
+ "blocks": {
+  "MASTER PLAN$0$TYPE B-(05.09.07)B-III(STILT)$0$S-DIM-REINF-AR": "ignore",
+  "_ArchTick": "symbol",
+  "_Oblique": "symbol",
+  "_Open30": "ignore"
+ },
+ "facts": {
+  "brand": "Titan Eye Plus",
+  "front_side": "unknown",
+  "rooms": [
+   "Toilet"
+  ],
+  "stated_area_sqm": 85.3,
+  "store_type": "eyewear"
+ },
+ "fixtures_present": false,
+ "layers": {
+  "0": {
+   "read_as": "polygon",
+   "role": "annotation",
+   "thickness_mm": null
+  },
+  "CADS-DATABASE": {
+   "read_as": "polygon",
+   "role": "ignore",
+   "thickness_mm": null
+  },
+  "CADS-HIDDEN-CFG": {
+   "read_as": "polygon",
+   "role": "ignore",
+   "thickness_mm": null
+  },
+  "COLUMNS": {
+   "read_as": "polygon",
+   "role": "column",
+   "thickness_mm": null
+  },
+  "OUTLINE_WALL": {
+   "read_as": "centreline",
+   "role": "wall_outline",
+   "thickness_mm": 150
+  },
+  "THAI REF": {
+   "read_as": "polygon",
+   "role": "ignore",
+   "thickness_mm": null
+  }
+ },
+ "notes": "Survey drawing: only an open outline wall polyline and columns; THAI REF is a reference boundary. Ground floor 918 sqft stated.",
+ "source": "claude",
+ "store_layer": "OUTLINE_WALL"
+}

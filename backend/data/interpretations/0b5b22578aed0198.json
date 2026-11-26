@@ -1,0 +1,164 @@
+{
+ "blocks": {
+  "92.52": "fixture",
+  "92.5m1": "fixture",
+  "CB 3": "fixture",
+  "CB1": "fixture",
+  "CB4": "fixture",
+  "CB6": "fixture",
+  "EE 2": "fixture",
+  "EE 3": "fixture",
+  "ES2": "fixture",
+  "ES3": "fixture",
+  "ES4": "fixture",
+  "LITV": "fixture",
+  "M3": "fixture",
+  "MIRROR": "fixture",
+  "P0_01": "fixture",
+  "P0_02": "fixture",
+  "P0_03": "fixture",
+  "P0_04": "fixture",
+  "P0_06": "fixture",
+  "P0_08": "fixture",
+  "P0_09": "fixture",
+  "P0_10": "fixture",
+  "P0_12": "fixture",
+  "P0_POST": "fixture",
+  "P4_01": "fixture",
+  "P4_02": "fixture",
+  "RW2": "fixture",
+  "rr": "fixture",
+  "spinner": "fixture",
+  "storage_rack": "fixture"
+ },
+ "facts": {
+  "brand": "TANISHQ",
+  "front_side": "-y",
+  "rooms": [
+   "BOH"
+  ],
+  "stated_area_sqm": null,
+  "store_type": "jewellery"
+ },
+ "fixtures_present": true,
+ "layers": {
+  "1. EE": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "2. MINIMAL": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "3. CELEBRATION": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "4. ETHNIC SILVER": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "5. REGAL WEDDING": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "5.POS": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "6.VM": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "BDRY": {
+   "read_as": "centreline",
+   "role": "ignore",
+   "thickness_mm": null
+  },
+  "BOH": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "C - DOOR OPENING": {
+   "read_as": "polygon",
+   "role": "door",
+   "thickness_mm": null
+  },
+  "COL": {
+   "read_as": "polygon",
+   "role": "column",
+   "thickness_mm": null
+  },
+  "ELEVATION": {
+   "read_as": "centreline",
+   "role": "ignore",
+   "thickness_mm": null
+  },
+  "GLASS": {
+   "read_as": "polygon",
+   "role": "glass",
+   "thickness_mm": null
+  },
+  "MS": {
+   "read_as": "polygon",
+   "role": "glass",
+   "thickness_mm": null
+  },
+  "PARTITION": {
+   "read_as": "centreline",
+   "role": "partition",
+   "thickness_mm": 100
+  },
+  "Rolling Shutter": {
+   "read_as": "centreline",
+   "role": "glass",
+   "thickness_mm": 50
+  },
+  "STAIRS": {
+   "read_as": "centreline",
+   "role": "annotation",
+   "thickness_mm": null
+  },
+  "Store outline": {
+   "read_as": "polygon",
+   "role": "outline",
+   "thickness_mm": null
+  },
+  "TNAI REF": {
+   "read_as": "polygon",
+   "role": "ignore",
+   "thickness_mm": null
+  },
+  "WALL": {
+   "read_as": "polygon",
+   "role": "wall",
+   "thickness_mm": null
+  },
+  "WALL HAT": {
+   "read_as": "polygon",
+   "role": "annotation",
+   "thickness_mm": null
+  },
+  "boh_outline": {
+   "read_as": "polygon",
+   "role": "zone",
+   "thickness_mm": null
+  },
+  "door": {
+   "read_as": "polygon",
+   "role": "door",
+   "thickness_mm": null
+  }
+ },
+ "notes": "Fixtures are grouped by collection layers (EE, Celebration, Minimal, etc.); rolling shutter and glass along the bottom edge. TNAI REF is the sheet frame.",
+ "source": "claude",
+ "store_layer": "Store outline"
+}

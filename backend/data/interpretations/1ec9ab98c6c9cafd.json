@@ -1,0 +1,134 @@
+{
+ "blocks": {
+  "92.52": "fixture",
+  "92.5m1": "fixture",
+  "CB VM": "fixture",
+  "CB1": "fixture",
+  "CB5": "container",
+  "CB6": "fixture",
+  "EE 2": "fixture",
+  "EE 3": "fixture",
+  "ES2": "fixture",
+  "ES3": "fixture",
+  "LITV": "fixture",
+  "M3": "fixture",
+  "MIRROR": "fixture",
+  "P0_01": "ignore",
+  "P0_02": "ignore",
+  "P0_03": "ignore",
+  "P0_04": "ignore",
+  "P0_05": "ignore",
+  "P0_06": "ignore",
+  "P0_07": "ignore",
+  "P0_08": "ignore",
+  "P0_09": "ignore",
+  "P0_10": "ignore",
+  "P0_11": "ignore",
+  "P0_POST": "ignore",
+  "P4_02": "ignore",
+  "RW2": "fixture",
+  "rr": "container",
+  "spinner": "fixture",
+  "storage_rack": "fixture"
+ },
+ "facts": {
+  "brand": "",
+  "front_side": "-y",
+  "rooms": [
+   "BOH"
+  ],
+  "stated_area_sqm": null,
+  "store_type": "jewellery"
+ },
+ "fixtures_present": true,
+ "layers": {
+  "1. EE": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "2. MINIMAL": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "3. CELEBRATION": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "4. ETHNIC SILVER": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "5. REGAL WEDDING": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "5.POS": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "6.VM": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "BOH": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "C - DOOR OPENING": {
+   "read_as": "footprints",
+   "role": "door",
+   "thickness_mm": null
+  },
+  "GLASS": {
+   "read_as": "polygon",
+   "role": "glass",
+   "thickness_mm": null
+  },
+  "PARTITION": {
+   "read_as": "polygon",
+   "role": "partition",
+   "thickness_mm": null
+  },
+  "TNAI REF": {
+   "read_as": "polygon",
+   "role": "ignore",
+   "thickness_mm": null
+  },
+  "WALL": {
+   "read_as": "centreline",
+   "role": "wall",
+   "thickness_mm": 150
+  },
+  "WALL_HATCH": {
+   "read_as": "polygon",
+   "role": "annotation",
+   "thickness_mm": null
+  },
+  "boh_outline": {
+   "read_as": "polygon",
+   "role": "zone",
+   "thickness_mm": null
+  },
+  "door": {
+   "read_as": "footprints",
+   "role": "door",
+   "thickness_mm": null
+  },
+  "store outline": {
+   "read_as": "polygon",
+   "role": "outline",
+   "thickness_mm": null
+  }
+ },
+ "notes": "Narrow store (about 5.5m x 22m) with the shopfront (glass and door) at the bottom (low y). BOH is at the far +y end. TNAI REF is a larger reference outline and is ignored. Brand not stated; store type inferred from layer names (Celebration, Regal Wedding, Ethnic Silver).",
+ "source": "claude",
+ "store_layer": "store outline"
+}

@@ -1,0 +1,112 @@
+{
+ "blocks": {
+  "1' Janitor unit": "fixture",
+  "3' Janitor & full height storage unit": "fixture",
+  "30": "fixture",
+  "5454535": "door",
+  "A$C0B3160F4": "fixture",
+  "A$C20E6039F": "fixture",
+  "A$C3A4C1CAD": "ignore",
+  "A$C7EDE75E9": "ignore",
+  "Clinic wash basin - Rio (Kerovit)": "fixture",
+  "DOOr": "door",
+  "EREWRWER": "fixture",
+  "ERGTH": "fixture",
+  "ERREWR": "fixture",
+  "FDFGDYT": "fixture",
+  "HTGK": "fixture",
+  "LKL": "fixture",
+  "Optho Chair": "fixture",
+  "RERREWR": "fixture",
+  "TOI": "fixture",
+  "_Open30": "ignore",
+  "dfdfdfdf": "fixture",
+  "ererwr": "fixture",
+  "ereweeqwe": "fixture",
+  "fhjtj": "fixture",
+  "fjfhjsdjkjkd": "fixture",
+  "furnitute seawoods": "container",
+  "ghdfhdj": "ignore",
+  "partitions seawoods": "container",
+  "walls seawoods": "container",
+  "we213": "fixture"
+ },
+ "facts": {
+  "brand": "Titan",
+  "front_side": "-y",
+  "rooms": [
+   "Toilet",
+   "Pantry",
+   "BOH Area",
+   "Clinic Room"
+  ],
+  "stated_area_sqm": null,
+  "store_type": "Titan Eye+ optical store"
+ },
+ "fixtures_present": true,
+ "layers": {
+  ".": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "0": {
+   "read_as": "footprints",
+   "role": "fixture",
+   "thickness_mm": null
+  },
+  "COLUMNS": {
+   "read_as": "segments",
+   "role": "column",
+   "thickness_mm": null
+  },
+  "CT-FEATURE SCREENS": {
+   "read_as": "centreline",
+   "role": "ignore",
+   "thickness_mm": null
+  },
+  "OUTLINE_WALL": {
+   "read_as": "polygon",
+   "role": "outline",
+   "thickness_mm": null
+  },
+  "TEXT": {
+   "read_as": "polygon",
+   "role": "annotation",
+   "thickness_mm": null
+  },
+  "THAI REF": {
+   "read_as": "polygon",
+   "role": "ignore",
+   "thickness_mm": null
+  },
+  "T_Border": {
+   "read_as": "polygon",
+   "role": "annotation",
+   "thickness_mm": null
+  },
+  "WALL": {
+   "read_as": "centreline",
+   "role": "wall",
+   "thickness_mm": 150
+  },
+  "door": {
+   "read_as": "centreline",
+   "role": "door",
+   "thickness_mm": 50
+  },
+  "glass1": {
+   "read_as": "polygon",
+   "role": "annotation",
+   "thickness_mm": null
+  },
+  "hatch": {
+   "read_as": "polygon",
+   "role": "annotation",
+   "thickness_mm": null
+  }
+ },
+ "notes": "Plan content is held in three container blocks (walls, partitions, furniture). THAI REF and some OUTLINE_WALL/COLUMNS geometry extend far to the right, possibly a reference copy.",
+ "source": "claude",
+ "store_layer": "OUTLINE_WALL"
+}

@@ -11,6 +11,7 @@ from shapely.ops import unary_union
 from .cache import DesignCache
 from .config import Config
 from .digest import side_of, wall_side
+from .parse import build_geometry, load_doc, parse_dxf
 from .pipeline import read_drawing
 from .scene import OPPOSITE, default_facing
 
@@ -23,12 +24,54 @@ def section_name(layer):
     return (name.upper() if len(name) <= 3 else name.title()) or layer
 
 
-def extract(data, brand_name="", cache_dir=None):
+AWAY_MM = 1000          # shapes further than this from the store outline belong to something else (a copy, another floor)
+SYNTH_WALL_MM = 150
+
+
+def _bbox(pts):
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return [min(xs), min(ys), max(xs), max(ys)]
+
+
+def _near(b, box):
+    return not (b[2] < box[0] or b[0] > box[2] or b[3] < box[1] or b[1] > box[3])
+
+
+def _keep_near_outline(geo, notes):
+    """Drop walls / doors / columns / partitions / glass that lie away from the store outline (the reader keeps shapes
+    from a copy of the plan drawn elsewhere). If no wall is left, draw the walls from the outline."""
+    if not geo.get("outline"):
+        return
+    ob = _bbox(geo["outline"])
+    area = [ob[0] - AWAY_MM, ob[1] - AWAY_MM, ob[2] + AWAY_MM, ob[3] + AWAY_MM]
+    walls = [w for w in geo["walls"] if _near(_bbox(w["o"]), area)]
+    dropped = len(geo["walls"]) - len(walls)
+    geo["walls"] = walls
+    for key in ("doors", "columns", "partitions", "glass"):
+        kept = [x for x in geo[key] if _near(x["b"], area)]
+        dropped += len(geo[key]) - len(kept)
+        geo[key] = kept
+    if dropped:
+        notes.append(f"{dropped} wall / door / column shape(s) lie away from the store outline and were left out")
+    if not walls:
+        ring = Polygon(geo["outline"]).buffer(0).buffer(SYNTH_WALL_MM, join_style=2)
+        outer = list(ring.exterior.coords)
+        geo["walls"] = [{"o": [[round(x), round(y)] for x, y in outer], "h": [[list(map(round, p)) for p in geo["outline"]]]}]
+        notes.append("no wall shapes were found inside the store; the walls are drawn from the outline")
+
+
+def extract(data, brand_name="", cache_dir=None, interp=None):
     """bytes -> (DATA dict, blocks summary, notes). `blocks` is {block: {count, size, layers, sample}} for the agent."""
     cfg = Config()
     cache = DesignCache(cache_dir or cfg.cache_dir)
-    parsed, geo, interp, _usages, notes = read_drawing(data, cache, None, cfg, brand_name or None, False, "", lambda s, m: None)
+    if interp is not None:                  # a reading decided earlier (reading.py): apply it
+        geo = build_geometry(parse_dxf(load_doc(data), interp), None, interp)
+        notes = []
+    else:                                   # cached reading, else layer-name keywords
+        parsed, geo, interp, _usages, notes = read_drawing(data, cache, None, cfg, brand_name or None, False, "", lambda s, m: None)
     size = geo["size"]
+    notes = list(notes)
+    _keep_near_outline(geo, notes)
     walls = unary_union([Polygon(w["o"], w["h"]).buffer(0) for w in geo["walls"]]) if geo["walls"] else None
 
     fixtures, blocks, layers = [], {}, []
