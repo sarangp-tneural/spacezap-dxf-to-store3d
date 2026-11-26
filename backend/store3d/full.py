@@ -491,7 +491,7 @@ async def _run(prompt, work, server, emit, cancel, n_new=0, n_old=0, use_web=Fal
     options = ClaudeAgentOptions(
         model=agent.MODEL, system_prompt=system_prompt(n_new, n_old, use_web), cwd=str(work), tools=web + ["Read", "Write", "Edit"],
         mcp_servers={SERVER: server}, allowed_tools=allowed, permission_mode="dontAsk", setting_sources=[],
-        max_turns=MAX_TURNS, max_budget_usd=BUDGET_USD)
+        max_turns=MAX_TURNS, max_budget_usd=BUDGET_USD, max_buffer_size=agent.MAX_BUFFER_BYTES)
     usage = {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
     gen = query(prompt=prompt, options=options)
     try:
@@ -535,7 +535,7 @@ def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False):
                 images.clear_studied(brand_id)
             all_photos = images.list_images(brand_id)
             refs = []
-            for src in images.paths(brand_id, only_new=True):
+            for src in images.prepared(brand_id, only_new=True):          # small copies: a full-size photo can overflow the agent's messages
                 (work / "refs").mkdir(exist_ok=True)
                 shutil.copyfile(src, work / "refs" / src.name)
                 refs.append(work / "refs" / src.name)

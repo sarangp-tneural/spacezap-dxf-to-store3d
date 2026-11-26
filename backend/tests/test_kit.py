@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from store3d import db, full, images  # noqa: E402
+from store3d import agent, db, full, images  # noqa: E402
 from store3d.api import create_router  # noqa: E402
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"x" * 8
@@ -179,3 +179,37 @@ def test_upload_over_the_limit_saves_up_to_the_limit(client, brand):
     files = [("files", (f"{i}.jpg", JPG, "image/jpeg")) for i in range(images.MAX_PER_BRAND + 2)]
     body = client.post(f"/api/brands/{brand}/images", files=files).json()
     assert body["added"] == images.MAX_PER_BRAND and len(body["rejected"]) == 2 and "full" in body["rejected"][0]["message"]
+
+
+# ------------------------------------------------------------------ photos are shrunk before the agent reads them
+
+def test_shrink_makes_a_small_copy(tmp_path):
+    PIL = pytest.importorskip("PIL.Image")
+    import os
+    big = tmp_path / "big.jpg"
+    PIL.frombytes("RGB", (3200, 2400), os.urandom(3200 * 2400 * 3)).save(big, "JPEG", quality=95)       # noisy = a large file
+    small = images.shrink(big, tmp_path / "out" / "big.jpg")
+    with PIL.open(small) as im:
+        assert max(im.size) == images.AGENT_MAX_EDGE and im.format == "JPEG"
+    assert small.stat().st_size < big.stat().st_size / 3 and small.stat().st_size < 1_000_000
+
+
+def test_shrink_falls_back_to_a_copy_for_unreadable_files(tmp_path):
+    src = tmp_path / "x.jpg"
+    src.write_bytes(JPG)                                       # looks like a JPEG, but is not decodable
+    assert images.shrink(src, tmp_path / "o" / "x.jpg").read_bytes() == JPG
+
+
+def test_prepared_copies_are_made_once_and_removed_with_the_photo(client, brand):
+    client.post(f"/api/brands/{brand}/images", files=[("files", ("a.png", PNG, "image/png"))])
+    first = images.prepared(brand)
+    assert len(first) == 1 and first[0].parent.name == "prepared" and first[0].exists()
+    mtime = first[0].stat().st_mtime_ns
+    assert images.prepared(brand)[0].stat().st_mtime_ns == mtime                  # not rebuilt
+    images.delete(brand, first[0].name)
+    assert not first[0].exists() and images.prepared(brand) == []
+
+
+def test_agent_options_allow_big_tool_results():
+    from claude_agent_sdk import ClaudeAgentOptions
+    assert ClaudeAgentOptions(max_buffer_size=agent.MAX_BUFFER_BYTES).max_buffer_size >= 16 * 1024 * 1024

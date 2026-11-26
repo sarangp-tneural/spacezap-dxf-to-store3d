@@ -5,6 +5,7 @@ Stored as plain files in <assets>/<brand_id>/library/<8 hex>_<original name>. Fu
 import json
 import os
 import re
+import shutil
 import uuid
 from pathlib import Path
 
@@ -75,6 +76,46 @@ def paths(brand_id, only_new=False):
     return [folder(brand_id) / i["id"] for i in list_images(brand_id) if not (only_new and i["studied"])]
 
 
+AGENT_MAX_EDGE = 1600          # px: plenty to see materials and shapes; a full-size photo only bloats the agent's messages
+AGENT_QUALITY = 85
+
+
+def shrink(src, dst):
+    """Write a copy of the photo at `dst` whose longest side is at most AGENT_MAX_EDGE (same format as the file name says).
+    Falls back to a plain copy if Pillow is missing or the file cannot be re-encoded (a GIF is copied as it is)."""
+    src, dst = Path(src), Path(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    ext = src.suffix.lower()
+    try:
+        if ext == ".gif":
+            raise ValueError("copy gifs as they are")
+        from PIL import Image, ImageOps
+        with Image.open(src) as im:
+            im = ImageOps.exif_transpose(im)
+            im.thumbnail((AGENT_MAX_EDGE, AGENT_MAX_EDGE))
+            if ext in (".jpg", ".jpeg"):
+                im.convert("RGB").save(dst, "JPEG", quality=AGENT_QUALITY, optimize=True)
+            elif ext == ".png":
+                im.save(dst, "PNG", optimize=True)
+            else:
+                im.save(dst, "WEBP", quality=AGENT_QUALITY)
+    except Exception:
+        shutil.copyfile(src, dst)
+    return dst
+
+
+def prepared(brand_id, only_new=False):
+    """The brand's photos as small copies in <assets>/<brand>/prepared/ (made once, remade if the original changes); the agent
+    reads these, never the originals. Returns their paths."""
+    out = []
+    for src in paths(brand_id, only_new):
+        dst = ASSETS_DIR / brand_id / "prepared" / src.name
+        if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+            shrink(src, dst)
+        out.append(dst)
+    return out
+
+
 def path_of(brand_id, image_id):
     if not ID_RE.fullmatch(image_id):
         return None
@@ -123,5 +164,6 @@ def delete(brand_id, image_id):
     if p is None:
         return False
     p.unlink()
+    (ASSETS_DIR / brand_id / "prepared" / image_id).unlink(missing_ok=True)
     _save_studied(brand_id, _studied(brand_id) - {image_id})
     return True

@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 const OTHER = '__other__';
 let busy = false;
 const BRAND_KEY = 'store3d.brand';
+const SHOW_LIBRARY_MODE = false;      // true brings back the Fixtures / Components lists (and uncomment the Generate 3D / Research buttons in index.html)
 
 // ---- file picker: click, keyboard, or drag & drop
 const fileInput = $('file');
@@ -15,7 +16,7 @@ function takeFile(f) {
   if (!f) return;
   if (!/\.dxf$/i.test(f.name)) return say('That is not a .dxf file.', true);
   const dt = new DataTransfer(); dt.items.add(f); fileInput.files = dt.files; showFile();
-  say('Ready: ' + f.name + '. Choose a brand and press Generate 3D.');
+  say('Ready: ' + f.name + '. Choose a brand and press Full quality.');
 }
 $('drop').onclick = () => fileInput.click();
 $('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } };
@@ -37,7 +38,8 @@ function progress(ev) {
   if (ev.kind === 'text' || !ev.kind || ev.kind === 'info') say(ev.message.split('\n')[0].slice(0, 160));
 }
 let aborter = null, cancelled = false;
-function setBusy(on) { busy = on; $('go').disabled = $('research').disabled = $('full').disabled = on; $('cancel').classList.toggle('hidden', !on); $('cancel').disabled = false; }
+function setBusy(on) { busy = on; if ($('go')) $('go').disabled = on; if ($('research')) $('research').disabled = on;
+  $('full').disabled = on; $('cancel').classList.toggle('hidden', !on); $('cancel').disabled = false; }
 $('cancel').onclick = () => { if (!aborter) return; cancelled = true; $('cancel').disabled = true; say('Cancelling…'); aborter.abort(); };
 function fmt(n) { return n >= 1000 ? (n / 1000).toFixed(1) + 'K' : String(n); }
 
@@ -59,7 +61,7 @@ function onBrand() {
   if (!other) { try { localStorage.setItem(BRAND_KEY, $('brand').value); } catch {} }
   if (other) { renderProfile({}); $('photos').innerHTML = '<div class="empty" style="color:#8a9a95;font-size:12px">The brand is created when you add photos or generate.</div>'; }
   else loadPhotos($('brand').value);
-  if (other) { $('lib').innerHTML = '<div class="empty">A new brand starts with an empty library. It is saved when you generate or research.</div>'; return; }
+  if (other) { $('lib').innerHTML = '<div class="empty">A new brand starts with an empty kit. It is saved when you add photos or run Full quality.</div>'; return; }
   loadLibrary($('brand').value); loadPlans($('brand').value); loadRuns($('brand').value);
 }
 
@@ -117,7 +119,7 @@ async function loadPlans(id) {
       `<div class="meta" data-url="${esc(p.url)}" data-name="${esc(p.filename || p.id)}"><div class="nm">${esc(p.filename || 'Plan ' + p.id)}</div><div class="sub">${when} · ${stats}</div></div>` +
       `<button data-open="${esc(p.url)}" data-name="${esc(p.filename || p.id)}" title="Open">Open</button>` +
       `<button class="del" data-del-plan="${p.id}" title="Delete this plan" aria-label="Delete plan">🗑</button></div>`;
-  }).join('') : '<div style="color:#8a9a95;font-size:12px">None yet. Each Generate run is saved here.</div>';
+  }).join('') : '<div style="color:#8a9a95;font-size:12px">None yet. Each Full quality run is saved here.</div>';
 }
 function openPlan(url, name, id) { show(url); activePlan = id; say('Saved plan: ' + name); document.querySelectorAll('.plan').forEach(c => c.classList.toggle('active', c.dataset.id === id)); }
 $('plans').addEventListener('click', async e => {
@@ -168,21 +170,23 @@ async function loadLibrary(id) {
   const p = lib.brand.profile || {};
   const parts = [];
   renderProfile(lib.brand.profile || {});
-  parts.push('<h2 style="margin-top:8px">Fixtures</h2>');
-  parts.push(lib.fixtures.length ? lib.fixtures.map(f =>
-    `<div class="item"><span class="nm" data-fix="${esc(f.block_key)}" title="View code">${esc(f.name)} <span class="k">· ${esc(f.block_key)} · v${f.version}</span></span>` +
-    `<button data-del="${esc(f.block_key)}" title="Delete; it is regenerated next run">✕</button></div>`).join('')
-    : '<div class="empty">None yet.</div>');
-  parts.push('<h2 style="margin-top:10px">Components</h2>');
-  parts.push(lib.components.length ? lib.components.map(c =>
-    `<div class="item"><span class="nm" data-comp-view="${c.id}" title="View code">${esc(c.name)} <span class="k">· ${c.kind}${c.shared ? ' · shared' : ''} · ${c.lines} line${c.lines === 1 ? "" : "s"}</span></span>` +
-    (c.shared ? '' : `<button data-comp="${c.id}">✕</button>`) + '</div>').join('')
-    : '<div class="empty">None yet. “Research brand” creates them.</div>');
-  parts.push('<h2 style="margin-top:10px">Full-quality kit</h2>');
+  if (SHOW_LIBRARY_MODE) {            // fixtures and components belong to library mode (Generate 3D), which is switched off for now
+    parts.push('<h2 style="margin-top:8px">Fixtures</h2>');
+    parts.push(lib.fixtures.length ? lib.fixtures.map(f =>
+      `<div class="item"><span class="nm" data-fix="${esc(f.block_key)}" title="View code">${esc(f.name)} <span class="k">· ${esc(f.block_key)} · v${f.version}</span></span>` +
+      `<button data-del="${esc(f.block_key)}" title="Delete; it is regenerated next run">✕</button></div>`).join('')
+      : '<div class="empty">None yet.</div>');
+    parts.push('<h2 style="margin-top:10px">Components</h2>');
+    parts.push(lib.components.length ? lib.components.map(c =>
+      `<div class="item"><span class="nm" data-comp-view="${c.id}" title="View code">${esc(c.name)} <span class="k">· ${c.kind}${c.shared ? ' · shared' : ''} · ${c.lines} line${c.lines === 1 ? "" : "s"}</span></span>` +
+      (c.shared ? '' : `<button data-comp="${c.id}">✕</button>`) + '</div>').join('')
+      : '<div class="empty">None yet. “Research brand” creates them.</div>');
+  }
+  if (SHOW_LIBRARY_MODE) parts.push('<h2 style="margin-top:10px">Brand kit</h2>');       // otherwise the section title already says it
   parts.push((lib.kit || []).length ? lib.kit.map(k =>
     `<div class="item"><span class="nm" data-kit-view="${k.id}" title="View code">${esc(k.name)} <span class="k">· ${k.kind}${k.role ? ' · ' + esc(k.role) : ''}${k.block_key ? ' · ' + esc(k.block_key) : ''} · v${k.version} · ${k.lines} line${k.lines === 1 ? '' : 's'}</span></span>` +
     `<button data-kit="${k.id}" title="Delete this kit piece">✕</button></div>`).join('')
-    : '<div class="empty">None yet. Full quality saves reusable pieces here.</div>');
+    : '<div class="empty">None yet. Full quality saves this brand’s reusable pieces here and reuses them in the next store.</div>');
   $('lib').innerHTML = parts.join('');
 }
 
@@ -332,10 +336,10 @@ async function generate(full) {
   } catch (e) { if (cancelled) { say('Cancelled. The agent stops shortly; nothing was saved from this run.'); logLine('error', 'cancelled by you'); } else say(e.message, true); }
   finally { setBusy(false); aborter = null; if (cancelled) { const id = $('brand').value; if (id) setTimeout(() => loadRuns(id), 1500); } }
 }
-$('go').onclick = () => generate(false);
+if ($('go')) $('go').onclick = () => generate(false);       // the button is commented out in index.html for now
 $('full').onclick = () => generate(true);
 
-$('research').onclick = async () => {
+if ($('research')) $('research').onclick = async () => {
   setBusy(true); clearLog('this run'); $('logbox').open = true; say('Researching the brand…');
   try {
     const brandId = await resolveBrand(); if (!brandId) return;

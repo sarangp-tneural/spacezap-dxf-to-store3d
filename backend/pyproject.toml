@@ -16,6 +16,7 @@ dependencies = [
   "python-dotenv>=1.0",
   "fastapi>=0.110",
   "python-multipart>=0.0.9",      # file uploads in the API
+  "pillow>=10",                   # shrink brand photos before the agent reads them
 ]
 
 [project.optional-dependencies]

@@ -130,10 +130,16 @@
         <input type="checkbox" id="optrestudy"> Full quality: study all photos again</label>
     </div>
     <div class="row">
-      <button id="go">Generate 3D</button>
-      <button id="full" class="ghost" title="Claude reads the whole drawing, researches the brand and writes the complete 3D page itself (no library, no template). Slower and costs more, best quality.">Full quality</button>
+      <!-- Library mode ("Generate 3D") is switched off for now: Full quality is the main way to make a 3D page.
+           To bring it back, uncomment this button (the code behind it is still there).
+      <button id="go" class="ghost">Generate 3D</button>
+      -->
+      <button id="full" title="Claude reads the whole drawing, researches the brand and writes the complete 3D page itself (no library, no template). Slower and costs more, best quality.">Full quality</button>
       <button id="cancel" class="ghost hidden" title="Stop the running process">Cancel</button>
+      <!-- Research brand is switched off for now (Full quality studies photos and the web itself and saves the brand profile).
+           Uncomment to bring it back together with the Fixtures / Components lists (SHOW_LIBRARY_MODE in app-brand.js).
       <button id="research" class="ghost" title="The agent reads about the brand on the web (text only) and studies your reference photos if you added any, then saves its finishes and reusable parts">Research brand</button>
+      -->
     </div>
   </section>
   <section>
@@ -145,12 +151,12 @@
     <div id="runs"><div style="color:#8a9a95;font-size:12px">Choose a brand.</div></div>
   </section>
   <section>
-    <h2>Brand library</h2>
+    <h2>Brand kit</h2>
     <div id="lib"><div class="empty">Choose a brand.</div></div>
   </section>
 </aside>
 <main>
-  <div id="status"><div id="banner">Pick a DXF and a brand. Fixtures the brand already has are reused; only new ones cost agent tokens.</div><details id="logbox"><summary>Agent log <span id="logtitle"></span> <button id="logclose" type="button" class="ghost" title="Close the log" aria-label="Close the log">✕</button></summary><div id="log"></div></details></div>
+  <div id="status"><div id="banner">Choose a brand, add its photos, pick a DXF and press Full quality: Claude builds the whole 3D store page.</div><details id="logbox"><summary>Agent log <span id="logtitle"></span> <button id="logclose" type="button" class="ghost" title="Close the log" aria-label="Close the log">✕</button></summary><div id="log"></div></details></div>
   <div id="stage"><div id="hint">The 3D store appears here.</div><iframe id="view" title="3D store"></iframe></div>
 </main>
 <div id="modal" class="hidden" role="dialog" aria-modal="true">

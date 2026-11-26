@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JOBS_DIR = Path(os.environ.get("STORE3D_JOBS_DIR", ROOT / "jobs"))
 ASSETS_DIR = images.ASSETS_DIR
 SERVER = "lib"
+MAX_BUFFER_BYTES = 32 * 1024 * 1024        # the SDK's default 1 MB is too small for a tool result that holds an image
 
 SYSTEM = """You build the 3D shop-fit library for a retail brand. A page template already draws the store shell, lights,
 walls, glass and camera from a DXF; you only write what is specific to the brand: fixture builders (and, when asked,
@@ -231,12 +232,13 @@ async def _run_agent(prompt, lib, emit, cancel, system=SYSTEM, server_name=SERVE
     MCP server config (the reading step passes its own)."""
     from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
     builtin = list(builtin)
-    allowed = [t for t in builtin if t != "Read"] + [f"mcp__{server_name}__*"] + ([f"Read({ASSETS_DIR}/**)"] if "Read" in builtin else [])
+    allowed = [t for t in builtin if t != "Read"] + [f"mcp__{server_name}__*"] + ([f"Read({ASSETS_DIR}/**)", f"Read(/{ASSETS_DIR}/**)"] if "Read" in builtin else [])
     options = ClaudeAgentOptions(
         model=MODEL, system_prompt=system, cwd=str(ROOT), tools=builtin,
         mcp_servers={server_name: build_server(lib) if isinstance(lib, Library) else lib},
         allowed_tools=allowed,
         permission_mode="dontAsk", setting_sources=[], max_turns=max_turns or MAX_TURNS, max_budget_usd=budget or MAX_BUDGET_USD,
+        max_buffer_size=MAX_BUFFER_BYTES,
     )
     usage = {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
     gen = query(prompt=prompt, options=options)
@@ -359,7 +361,7 @@ def research(brand_id):
         emit = recorder(job_id, emit)
         brand = db.get_brand(brand_id)
         lib = Library(brand_id, emit=emit)
-        refs = images.paths(brand_id)
+        refs = images.prepared(brand_id)          # small copies of the photos (see images.shrink)
         look = "how its stores actually look (use WebSearch to read about the brand's store concept, palette, materials, signage; text only, no image search)"
         if refs:
             look += (f"; the user also supplied {len(refs)} reference photos: Read each of these files and let them decide the look: "
