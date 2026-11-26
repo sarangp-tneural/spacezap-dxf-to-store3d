@@ -124,6 +124,33 @@ def create_router(config=None, client=None):
                             config=cfg, client=get_client(cfg), cache=DesignCache(cfg.cache_dir), regenerate=regenerate,
                             self_check=self_check, progress=progress)
 
+    @router.post("/agent/run")
+    async def agent_run(file: UploadFile = File(...), brand: str = Form("")):
+        """Agent mode: Claude Agent SDK writes the whole 3D page itself. Streams NDJSON progress, then {"type":"result","url"}."""
+        from . import agent
+        name = os.path.basename(file.filename or "")
+        if not name.lower().endswith(".dxf"):
+            return error(400, "not_a_dxf", f"{name!r} is not a .dxf file")
+        data = await file.read(max_bytes() + 1)
+        if len(data) > max_bytes():
+            return error(413, "too_large", "the file is too large")
+        try:
+            load_doc(data)
+        except DxfError as err:
+            return error(400, err.code, str(err))
+        job_id = agent.new_job(data)
+        gen = agent.run_job(job_id, brand.strip()[:80])
+        return StreamingResponse((json.dumps(e) + "\n" for e in gen), media_type="application/x-ndjson")
+
+    @router.get("/agent/{job_id}/store3d.html")
+    def agent_result(job_id: str):
+        from fastapi.responses import FileResponse
+        from . import agent
+        path = agent.result_path(job_id)
+        if path is None or not path.exists():
+            return error(404, "not_found", "no such result")
+        return FileResponse(path, media_type="text/html")
+
     @router.get("/health")
     def health():
         cfg = get_config()

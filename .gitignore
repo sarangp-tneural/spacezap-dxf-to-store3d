@@ -20,3 +20,4 @@ shots/
 *.egg-info/
 build/
 dist/
+jobs/
