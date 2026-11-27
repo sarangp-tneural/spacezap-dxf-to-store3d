@@ -53,7 +53,8 @@ WORKFLOW
 1. Read the inventory in the first message, then Read plan.json (full geometry, every layer / shape / block insert / block
    definition, in millimetres, plan x right, plan y up) and, if you need more, store.dxf. Decide for yourself what is a wall,
    glass shopfront, door, column, partition, fixture, wall display, counter, cash desk, back-of-house room, and which blocks are
-   containers that hold the real furniture. Do not trust layer names blindly: check shapes and sizes.
+   containers that hold the real furniture. Do not trust layer names blindly: check shapes and sizes. If a plan_preview image is
+   provided, Read it too: it shows which way fixtures face, door swings, labels and room names (positions still come from plan.json).
 2. {{RESEARCH}} Note how the real stores look: palette, materials, lighting, ceiling, flooring, fixture styles, signage, typical
    merchandise and how it is displayed.
 3. Design from what you saw, then write the page to page.html (Write). Use Edit for later fixes, never rewrite a whole file
@@ -646,7 +647,7 @@ async def _run(prompt, work, server, emit, cancel, n_new=0, n_old=0, use_web=Fal
     return usage
 
 
-def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False):
+def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False, preview=None):
     """Events for one 'Full quality' run: progress..., then result {url, summary} or error.
 
     Photos: only photos not studied yet (or all, with `restudy`) are copied into refs/ for Claude to Read; what it learns goes into
@@ -666,6 +667,15 @@ def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False):
             work.mkdir(parents=True, exist_ok=True)
             (work / "plan.json").write_text(json.dumps(plan, separators=(",", ":")), encoding="utf-8")
             (work / "store.dxf").write_bytes(dxf_bytes)
+            preview_file = None
+            if preview:                         # (name, bytes): a picture of the same drawing; a small copy goes into work/
+                import tempfile
+                ext = os.path.splitext(preview[0])[1].lower() or ".png"
+                with tempfile.TemporaryDirectory() as td:
+                    raw = Path(td) / f"raw{ext}"
+                    raw.write_bytes(preview[1])
+                    preview_file = images.shrink(raw, work / f"plan_preview{ext}")
+                emit({"type": "progress", "message": "Plan preview: included (" + preview_file.name + ")"})
             if restudy:
                 images.clear_studied(brand_id)
             all_photos = images.list_images(brand_id)
@@ -697,7 +707,10 @@ def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False):
                       + (f"Saved brand notes (may help, verify them): {json.dumps(profile)}\n" if profile else "")
                       + f"Files in your working folder: plan.json (full geometry, mm), store.dxf (raw)"
                       + (", refs/ (" + ", ".join(p.name for p in refs) + ")" if refs else "") + ". Write the page to page.html.\n"
-                      f"{size_text}\n\nINVENTORY:\n" + json.dumps(inventory, separators=(",", ":")))
+                      + (f"{preview_file.name} is a picture of this same drawing: Read it first and use it for which way each fixture faces, door swings, "
+                         "what each block is, room names and areas, and to check your finished model against. plan.json is the truth for every position "
+                         "and size; if the picture and plan.json disagree, trust plan.json.\n" if preview_file else "")
+                      + f"{size_text}\n\nINVENTORY:\n" + json.dumps(inventory, separators=(",", ":")))
             state = {"brand_id": brand_id, "checks": 0, "ok": False, "kit_saved": 0, "kit_blocked": 0, "kit_missing": [], "profile_saved": False}
             usage = asyncio.run(_run(prompt, work, build_server(work, extents, state), emit, cancel, len(refs), n_old, use_web, model))
             if refs and state["profile_saved"] and not cancel.is_set():          # only then is their look safely in the profile

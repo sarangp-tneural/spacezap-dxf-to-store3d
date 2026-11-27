@@ -126,10 +126,11 @@ def create_router(config=None, client=None):
 
     @router.post("/agent/run")
     async def agent_run(file: UploadFile = File(...), brand: str = Form(""), brand_id: str = Form(""), full: bool = Form(False), web: bool = Form(False),
-                        restudy: bool = Form(False)):
+                        restudy: bool = Form(False), preview: UploadFile = File(None)):
         """Generate the 3D page. Reuses the brand's saved fixtures; the agent builds only the missing ones.
-        `brand_id` = an existing brand; `brand` = a name (created if new). `full` = full-quality mode (full.py); with it, `web` forces the text web search and `restudy` makes Claude read all photos again. Streams NDJSON: progress..., result {url, summary}."""
-        from . import agent, db, full as full_mode
+        `brand_id` = an existing brand; `brand` = a name (created if new). `full` = full-quality mode (full.py); with it, `web` forces the text web search and `restudy` makes Claude read all photos again. Streams NDJSON: progress..., result {url, summary}.
+        `preview` (optional, full mode only) = a PNG/JPEG picture of the same drawing; Claude uses it for facing, door swings, names and as a cross-check (the DXF stays the truth for coordinates)."""
+        from . import agent, db, full as full_mode, images
         name = os.path.basename(file.filename or "")
         if not name.lower().endswith(".dxf"):
             return error(400, "not_a_dxf", f"{name!r} is not a .dxf file")
@@ -140,13 +141,21 @@ def create_router(config=None, client=None):
             load_doc(data)
         except DxfError as err:
             return error(400, err.code, str(err))
+        plan_preview = None
+        if preview is not None and preview.filename:
+            pbody = await preview.read(images.MAX_BYTES + 1)
+            pname = os.path.basename(preview.filename)
+            reason = images.check(pname, pbody)
+            if reason:
+                return error(400, "bad_preview", f"plan preview {pname!r}: {reason}")
+            plan_preview = (pname, pbody)
         record = db.get_brand(brand_id) if brand_id else None
         if record is None:
             if not brand.strip():
                 return error(400, "no_brand", "choose a brand, or type a new one")
             record = db.create_brand(brand)
         # full = Claude writes the whole page itself (no library)
-        events = full_mode.generate(record["id"], data, name, web=web, restudy=restudy) if full else agent.generate(record["id"], data, name)
+        events = full_mode.generate(record["id"], data, name, web=web, restudy=restudy, preview=plan_preview) if full else agent.generate(record["id"], data, name)
         return StreamingResponse((json.dumps(e) + "\n" for e in events), media_type="application/x-ndjson")
 
     @router.get("/agent/{job_id}/store3d.html")

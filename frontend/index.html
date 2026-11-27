@@ -130,6 +130,11 @@
       <button id="pclear" type="button" class="x" title="Remove file" aria-label="Remove file">✕</button>
     </div>
     <input id="file" type="file" accept=".dxf" hidden>
+    <div style="margin-top:8px;font-size:12px">
+      <button id="pvbtn" type="button" class="ghost" style="padding:3px 10px;font-size:12px" title="A PNG or JPEG picture of the same drawing. Claude uses it to see which way fixtures face, door swings and room names. Positions still come from the DXF.">+ Plan preview image (optional)</button>
+      <span id="pvpicked" class="hidden" style="margin-left:6px"><span id="pvname"></span> <button id="pvclear" type="button" class="x" style="padding:0 6px" title="Remove" aria-label="Remove preview image">✕</button></span>
+      <input id="pvfile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
     <div class="muted" style="font-size:12px;margin-top:10px">
       <label style="display:flex;gap:6px;align-items:center;margin:0" title="Off by default once the brand has a profile or kit: its saved notes are used instead">
         <input type="checkbox" id="optweb"> Full quality: search the web for this brand (text only)</label>

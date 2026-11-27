@@ -27,6 +27,16 @@ for (const ev of ['dragleave', 'drop']) $('drop').addEventListener(ev, e => { e.
 $('drop').addEventListener('drop', e => takeFile(e.dataTransfer.files[0]));
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => e.preventDefault());   // a miss must not open the file in the tab
 
+// ---- optional plan preview image (sent with the DXF in Full quality)
+function showPreview() {
+  const f = $('pvfile').files[0];
+  $('pvbtn').classList.toggle('hidden', !!f); $('pvpicked').classList.toggle('hidden', !f);
+  if (f) $('pvname').textContent = f.name;
+}
+$('pvbtn').onclick = () => $('pvfile').click();
+$('pvfile').onchange = showPreview;
+$('pvclear').onclick = () => { $('pvfile').value = ''; showPreview(); };
+
 function say(text, err) { $('banner').textContent = text; $('banner').className = err ? 'err' : ''; }
 function logLine(kind, text) {
   const l = $('log'), d = document.createElement('div'); d.className = 'e ' + kind;
@@ -341,7 +351,7 @@ async function generate(full) {
   setBusy(true); clearLog('this run'); $('logbox').open = true; say(full ? 'Starting full quality (several minutes)…' : 'Starting…');
   try {
     const brandId = await resolveBrand(); if (!brandId) return;
-    const fd = new FormData(); fd.append('file', file); fd.append('brand_id', brandId); if (full) { fd.append('full', 'true'); if ($('optweb').checked) fd.append('web', 'true'); if ($('optrestudy').checked) fd.append('restudy', 'true'); }
+    const fd = new FormData(); fd.append('file', file); fd.append('brand_id', brandId); if (full) { fd.append('full', 'true'); if ($('optweb').checked) fd.append('web', 'true'); if ($('optrestudy').checked) fd.append('restudy', 'true'); const pv = $('pvfile').files[0]; if (pv) fd.append('preview', pv); }
     await stream('/api/agent/run', { method: 'POST', body: fd }, ev => {
       if (ev.type === 'progress') progress(ev);
       if (ev.type === 'error') say(ev.message, true);

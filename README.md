@@ -104,6 +104,7 @@ Serve the folder over HTTP (`python -m http.server`); three.js 0.160.0 is loaded
 | `GET /api/health` | `{"status": "ok", "ai_configured": true, ...}` |
 | `POST /api/scene` | multipart: `file` (.dxf), optional `brand_hint`, `guidelines` (text file), `self_check`, `regenerate`; returns `{"scene", "info"}` |
 | `POST /api/scene/stream` | same form; newline-delimited JSON: `progress` events, then `result` (or `error`) |
+| `POST /api/agent/run` | multipart: `file` (.dxf), `brand_id` (or `brand` name), `full=true` for Full quality, optional `preview` (PNG/JPEG picture of the same drawing: Claude uses it for fixture facing, door swings and names; the DXF stays the truth for positions), `web`, `restudy`; streams NDJSON `progress` events then `result {url, summary}` |
 | `POST /api/rules` | body: a scene.json; returns the retail rules report |
 | `POST /api/layout` and `/api/layout/stream` | body: a scene.json; returns it with a proposed better layout (`scene["layout_proposal"]`: moves, score before/after) |
 
