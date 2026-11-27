@@ -258,6 +258,16 @@ def list_plans(brand_id):
                  "WHERE brand_id = ? AND mode = 'generate' AND status = 'done' ORDER BY created_at DESC", (brand_id,))
 
 
+def cancel_unfinished(job_id):
+    """Mark a run cancelled if it never reached a final status (the browser left or the server stopped mid-run)."""
+    _run("UPDATE jobs SET status = 'cancelled', finished_at = ? WHERE id = ? AND status IN ('queued', 'running')", (time.time(), job_id))
+
+
+def cancel_all_unfinished():
+    """At start-up: no run can still be going in a new process, so any 'queued' / 'running' row is left over from an interrupted one."""
+    _run("UPDATE jobs SET status = 'cancelled', finished_at = ? WHERE status IN ('queued', 'running')", (time.time(),))
+
+
 def update_job(job_id, **fields):
     if not fields:
         return

@@ -415,4 +415,9 @@ def create_router(config=None, client=None):
     return router
 
 
+try:        # a restart leaves runs stuck as 'queued' / 'running': none can still be going in a fresh process
+    from . import db as _db
+    _db.cancel_all_unfinished()
+except Exception:
+    pass
 router = create_router()

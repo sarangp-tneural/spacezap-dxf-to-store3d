@@ -259,9 +259,11 @@ async def _run_agent(prompt, lib, emit, cancel, system=SYSTEM, server_name=SERVE
     return usage
 
 
-def _stream(work):
-    """Run work(emit, cancel) in a thread; yield its events. If the consumer goes away (browser closed), cancel the run."""
+def _stream(work, job_id=None):
+    """Run work(emit, cancel) in a thread; yield its events. If the consumer goes away (browser closed, Cancel pressed), cancel the run
+    and, at once, mark its job row cancelled (the worker thread may take a while to stop, or be killed before it can)."""
     events, cancel = queue.Queue(), threading.Event()
+    finished = False
 
     def target():
         try:
@@ -280,10 +282,13 @@ def _stream(work):
                 yield {"type": "ping"}
                 continue
             if event is None:
+                finished = True
                 return
             yield event
     finally:
         cancel.set()
+        if job_id and not finished:
+            db.cancel_unfinished(job_id)
 
 
 def generate(brand_id, dxf_bytes, filename=""):
@@ -348,7 +353,7 @@ def generate(brand_id, dxf_bytes, filename=""):
             db.add_event(job_id, "error", f"{type(err).__name__}: {err}")
             raise
 
-    return _stream(work)
+    return _stream(work, job_id)
 
 
 PROFILE_SYSTEM = """You build a retail brand's style profile for a 3D store visualiser. Use the user's reference photos (Read each file) as the
@@ -418,7 +423,7 @@ def generate_profile(brand_id, web=True, photos=True):
             emit({"type": "error", "message": "The agent did not save a profile; nothing changed."})
         emit({"type": "profile_done", "job_id": job_id, "summary": summary, "profile": db.get_brand(brand_id)["profile"]})
 
-    return _stream(work)
+    return _stream(work, job_id)
 
 
 def research(brand_id):
@@ -451,4 +456,4 @@ def research(brand_id):
                       cost_usd=usage["cost_usd"], message=json.dumps(summary), finished_at=time.time())
         emit({"type": "research_done", "job_id": job_id, "summary": summary})
 
-    return _stream(work)
+    return _stream(work, job_id)

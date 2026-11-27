@@ -27,6 +27,13 @@ from .parse import build_geometry, entity_text, load_doc, parse_dxf, unit_scale
 
 MAX_TURNS = int(os.environ.get("FULL_MAX_TURNS", "120"))
 BUDGET_USD = float(os.environ.get("FULL_MAX_BUDGET_USD", "8"))
+MODEL_FIRST = os.environ.get("FULL_MODEL_FIRST", "").strip()     # model when the brand has no kit yet (its first store)
+MODEL_NEXT = os.environ.get("FULL_MODEL_NEXT", "").strip()       # model when the brand already has a kit; both fall back to AGENT_MODEL
+
+
+def pick_model(has_kit):
+    """The Full quality model: FULL_MODEL_NEXT if the brand has kit pieces, else FULL_MODEL_FIRST, else AGENT_MODEL."""
+    return (MODEL_NEXT if has_kit else MODEL_FIRST) or agent.MODEL
 MAX_SHAPES = 6000               # shapes kept in plan.json (the rest are counted, not listed)
 MAX_PER_LAYER = 1500
 SERVER = "full"
@@ -606,7 +613,7 @@ def build_server(work, extents, state):
     return create_sdk_mcp_server(SERVER, tools=[check_page, save_kit_item, save_page_pieces_tool, save_brand_profile])
 
 
-async def _run(prompt, work, server, emit, cancel, n_new=0, n_old=0, use_web=False):
+async def _run(prompt, work, server, emit, cancel, n_new=0, n_old=0, use_web=False, model=None):
     from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
     roots = [str(work), str(agent.ASSETS_DIR)]
     def rule(tool_name, root):
@@ -617,7 +624,7 @@ async def _run(prompt, work, server, emit, cancel, n_new=0, n_old=0, use_web=Fal
         allowed += rule("Read", r)
     allowed += rule("Write", str(work)) + rule("Edit", str(work))
     options = ClaudeAgentOptions(
-        model=agent.MODEL, system_prompt=system_prompt(n_new, n_old, use_web), cwd=str(work), tools=web + ["Read", "Write", "Edit"],
+        model=model or agent.MODEL, system_prompt=system_prompt(n_new, n_old, use_web), cwd=str(work), tools=web + ["Read", "Write", "Edit"],
         mcp_servers={SERVER: server}, allowed_tools=allowed, permission_mode="dontAsk", setting_sources=[],
         max_turns=MAX_TURNS, max_budget_usd=BUDGET_USD, max_buffer_size=agent.MAX_BUFFER_BYTES)
     usage = {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
@@ -671,6 +678,8 @@ def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False):
             kit = db.get_kit(brand_id)
             profile = brand["profile"]
             use_web = bool(web or not (profile or kit))
+            model = pick_model(bool(kit))
+            emit({"type": "progress", "message": f"Model: {model} ({'brand kit exists: ' + str(len(kit)) + ' piece(s)' if kit else 'first run, no brand kit yet'})"})
             emit({"type": "progress", "message": f"Photos: {len(refs)} new to study, {n_old} already studied (summarised in the brand profile). "
                                                  f"Web text search: {'on' if use_web else 'off (the brand already has a profile or kit)'}"})
             extents = plan_extents(plan)
@@ -690,7 +699,7 @@ def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False):
                       + (", refs/ (" + ", ".join(p.name for p in refs) + ")" if refs else "") + ". Write the page to page.html.\n"
                       f"{size_text}\n\nINVENTORY:\n" + json.dumps(inventory, separators=(",", ":")))
             state = {"brand_id": brand_id, "checks": 0, "ok": False, "kit_saved": 0, "kit_blocked": 0, "kit_missing": [], "profile_saved": False}
-            usage = asyncio.run(_run(prompt, work, build_server(work, extents, state), emit, cancel, len(refs), n_old, use_web))
+            usage = asyncio.run(_run(prompt, work, build_server(work, extents, state), emit, cancel, len(refs), n_old, use_web, model))
             if refs and state["profile_saved"] and not cancel.is_set():          # only then is their look safely in the profile
                 images.mark_studied(brand_id, [p.name for p in refs])
                 emit({"type": "progress", "message": f"{len(refs)} photo(s) studied and saved in the brand profile; later runs will not read them again"})
@@ -716,7 +725,7 @@ def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False):
                                                  if state["checks"] else "The page was never checked; ") + "(see the run log). It may have mistakes."
             if warning:
                 emit({"type": "progress", "kind": "error", "message": "⚠ " + warning})
-            summary = {"warning": warning, "full": True, "photos_new": len(refs), "web": use_web, "checks": state["checks"], "passed": state["ok"], "kit_saved": state["kit_saved"] + kit_auto, "kit_auto": kit_auto, "kit_reused": len(kit), **usage, "notes": []}
+            summary = {"warning": warning, "full": True, "model": model, "photos_new": len(refs), "web": use_web, "checks": state["checks"], "passed": state["ok"], "kit_saved": state["kit_saved"] + kit_auto, "kit_auto": kit_auto, "kit_reused": len(kit), **usage, "notes": []}
             db.update_job(job_id, status="done", reused=0, generated=0, tokens_in=usage["tokens_in"], tokens_out=usage["tokens_out"],
                           cost_usd=usage["cost_usd"], message=json.dumps(summary), finished_at=time.time())
             emit({"type": "result", "url": f"/api/agent/{job_id}/store3d.html", "job_id": job_id, "summary": summary})
@@ -725,4 +734,4 @@ def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False):
             db.add_event(job_id, "error", f"{type(err).__name__}: {err}")
             raise
 
-    return agent._stream(work_fn)
+    return agent._stream(work_fn, job_id)
