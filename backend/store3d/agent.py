@@ -32,7 +32,7 @@ from .extract import extract
 from .fixture_check import check_fixture, syntax_ok
 from . import reading
 
-MODEL = os.environ.get("AGENT_MODEL", "claude-opus-5-5")
+MODEL = os.environ.get("AGENT_MODEL", "claude-sonnet-5-5")
 MAX_TURNS = int(os.environ.get("AGENT_MAX_TURNS", "80"))
 MAX_BUDGET_USD = float(os.environ.get("AGENT_MAX_BUDGET_USD", "4"))
 ROOT = Path(__file__).resolve().parents[2]

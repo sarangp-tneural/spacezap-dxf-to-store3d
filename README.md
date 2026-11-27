@@ -42,6 +42,9 @@ labelled box. All settings live in one object, `store3d.Config` (read from `.env
 | Variable | Meaning | Default |
 |---|---|---|
 | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Claude access | none |
+| `AGENT_MODEL` | Claude model for the agent modes (Full quality and library mode); the old pipeline uses `CLAUDE_MODEL` | `claude-sonnet-5-5` |
+| `AGENT_MAX_TURNS`, `AGENT_MAX_BUDGET_USD` | turn and spend limit per library-mode run | 80, 4 |
+| `FULL_MAX_TURNS`, `FULL_MAX_BUDGET_USD` | turn and spend limit per Full quality run | 120, 8 |
 | `STORE3D_CACHE_DIR` | where designs are cached | `backend/data` (a checkout) or `~/.store3d/cache` |
 | `STORE3D_AI_LOG` | one JSON line per Claude call (tokens, seconds) | `logs/ai_calls.jsonl` |
 | `STORE3D_MAX_UPLOAD_MB` | largest accepted DXF | 20 |

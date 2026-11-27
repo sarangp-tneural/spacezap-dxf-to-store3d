@@ -213,3 +213,84 @@ def test_prepared_copies_are_made_once_and_removed_with_the_photo(client, brand)
 def test_agent_options_allow_big_tool_results():
     from claude_agent_sdk import ClaudeAgentOptions
     assert ClaudeAgentOptions(max_buffer_size=agent.MAX_BUFFER_BYTES).max_buffer_size >= 16 * 1024 * 1024
+
+
+# ------------------------------------------------------------------ kit completeness (class support, gate, automatic save)
+
+PAGE = """<html><script type="importmap">{"imports":{}}</script><script type="module">
+import * as THREE from 'three';
+class BoxBatch { add(m) { return this; } build() { return new THREE.Group(); } }
+function textMat(t) { return new THREE.MeshBasicMaterial(); }
+function makeMats() { return { black: new THREE.MeshStandardMaterial() }; }
+function buildWallBay(L, D, M) { const b = new BoxBatch(); const s = "}{ not code"; return b.build(); /* } */ }
+function buildCashDesk(L) { return new THREE.Group(); }
+function onResize() { (function inner() { function buildNested() {} })(); }
+(function iife() { function buildHidden() {} })();
+</script></html>"""
+
+
+def test_class_declarations_are_accepted(brand):
+    ok, msg = full.validate_kit_item(brand, "helper", "BoxBatch", "class BoxBatch { add() { return this; } }")
+    assert ok, msg
+    ok, msg = full.validate_kit_item(brand, "helper", "x", "const a = 1;")
+    assert not ok and "class" in msg
+
+
+def test_scanner_finds_only_top_level_declarations():
+    decls = full.top_level_declarations(full.page_script(PAGE))
+    assert [(d["name"], d["kind"]) for d in decls] == [("BoxBatch", "class"), ("textMat", "function"), ("makeMats", "function"),
+                                                       ("buildWallBay", "function"), ("buildCashDesk", "function"), ("onResize", "function")]
+    assert decls[3]["text"].startswith("function buildWallBay") and decls[3]["text"].endswith("}")      # strings and comments with braces do not confuse it
+
+
+def test_required_pieces_are_builders_and_what_they_use():
+    assert [d["name"] for d in full.required_pieces(PAGE)] == ["BoxBatch", "makeMats", "buildWallBay", "buildCashDesk"]    # onResize / textMat are not used by a builder
+
+
+def test_gap_shrinks_as_pieces_are_saved(brand):
+    assert [d["name"] for d in full.kit_gap(brand, PAGE)] == ["BoxBatch", "makeMats", "buildWallBay", "buildCashDesk"]
+    db.save_kit_item(brand, "helper", "BoxBatch", "class BoxBatch { build() {} }")
+    db.save_kit_item(brand, "fixture", "buildWallBay", GOOD)
+    assert [d["name"] for d in full.kit_gap(brand, PAGE)] == ["makeMats", "buildCashDesk"]
+
+
+def test_save_page_pieces_saves_the_missing_ones_verbatim(brand):
+    db.save_kit_item(brand, "fixture", "buildWallBay", GOOD)
+    saved, skipped = full.save_page_pieces(brand, PAGE)
+    assert saved == ["BoxBatch", "makeMats", "buildCashDesk"] and not skipped
+    kit = {k["name"]: k for k in db.get_kit(brand)}
+    assert kit["makemats"]["kind"] == "materials" and kit["buildcashdesk"]["kind"] == "fixture" and kit["boxbatch"]["kind"] == "helper"
+    assert "function makeMats()" in kit["makemats"]["js"] and kit["buildwallbay"]["version"] == 1       # the saved wall bay is not overwritten
+    assert full.kit_gap(brand, PAGE) == []
+    assert full.save_page_pieces(brand, PAGE) == ([], [])
+
+
+def test_auto_saved_piece_names_what_it_needs(brand):
+    full.save_page_pieces(brand, PAGE)
+    assert "also needs: BoxBatch" in {k["name"]: k for k in db.get_kit(brand)}["buildwallbay"]["js"]
+
+
+def test_check_page_withholds_ok_until_the_kit_is_complete(brand, tmp_path, monkeypatch):
+    import asyncio
+    monkeypatch.setattr(full, "check_html", lambda html, extents: (True, "OK: 5 meshes"))
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "page.html").write_text(PAGE)
+    state = {"brand_id": brand, "checks": 0, "ok": False, "kit_saved": 0, "kit_blocked": 0, "kit_missing": [], "profile_saved": False}
+    server = full.build_server(work, [0, 0, 1000, 1000], state)
+    check = asyncio.run(_call(server, "check_page"))
+    assert check.startswith("KIT INCOMPLETE") and "buildWallBay" in check and state["ok"] is True      # the page passed; only the kit is missing
+    assert asyncio.run(_call(server, "check_page")).startswith("KIT INCOMPLETE")
+    third = asyncio.run(_call(server, "check_page"))
+    assert third.startswith("OK") and "WARNING" in third and "buildWallBay" in third                    # no endless loop
+    saved = asyncio.run(_call(server, "save_page_pieces"))
+    assert "saved 4 piece(s)" in saved and state["kit_saved"] == 4
+    assert asyncio.run(_call(server, "check_page")) == "OK: 5 meshes"
+
+
+async def _call(server, name, args=None):
+    """Call one of the server's tools through the SDK's own tool handler (no agent, no model)."""
+    from types import SimpleNamespace
+    entry = server["instance"]._request_handlers["tools/call"]
+    res = await entry.handler(None, SimpleNamespace(name=name, arguments=args or {}))
+    return res.content[0].text

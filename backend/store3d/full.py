@@ -55,8 +55,10 @@ WORKFLOW
    piece fits (same DXF block, or the same role such as "wall bay" / "cash desk"), paste its code verbatim into page.html and use it
    instead of redesigning it: that keeps every store of the brand consistent. Build only what is missing. Before you finish, save
    every reusable piece you wrote (materials palette, signage, shopfront, one builder per fixture type, shared helpers) with
-   save_kit_item: standalone function declarations that use only THREE (no globals from your page), parametric in size
-   (e.g. function buildWallBay(L, D, H) returning a THREE.Group), so they work at any length in the next store. When the web or
+   save_kit_item: standalone function or class declarations that use only THREE (no globals from your page), parametric in size
+   (e.g. function buildWallBay(L, D, H) returning a THREE.Group), so they work at any length in the next store. Every top-level
+   build*/make*/create* function of your page, and every helper or class they call, must be in the kit: check_page does not say
+   OK until they are, and save_page_pieces saves all the missing ones in one call (use it, then tidy any that matter). When the web or
    photos taught you the brand's look (tagline, accent colours, sign colours), also call save_brand_profile once.
 5. Call check_page after every save. It runs the page headlessly in Node and replies with errors or measurements. Fix every
    problem it reports and call it again. Stop when it says OK (read any WARNING); then answer with two lines on what you built. A WARNING in an OK reply is a hint to judge, not an error.
@@ -409,8 +411,8 @@ def validate_kit_item(brand_id, kind, name, js):
     """(ok, message) for save_kit_item: kind, size, shape, syntax and the per-brand cap."""
     if kind not in db.KIT_KINDS:
         return False, f"kind must be one of {', '.join(db.KIT_KINDS)}"
-    if not re.search(r"\bfunction\s+\w+\s*\(", js):
-        return False, "the code must contain at least one named function declaration: function name(...) {...}"
+    if not re.search(r"\b(function\s*\*?\s*\w+\s*\(|class\s+\w+)", js):
+        return False, "the code must contain at least one named declaration: function name(...) {...} or class Name {...}"
     if len(js) > KIT_MAX_ITEM:
         return False, f"too long ({len(js)} characters; the limit is {KIT_MAX_ITEM}): split it into smaller pieces"
     if re.search(r"\b(import|export)\s", js):
@@ -419,6 +421,109 @@ def validate_kit_item(brand_id, kind, name, js):
     if (kind, db.slug(name)) not in existing and len(existing) >= KIT_MAX_ITEMS:
         return False, f"the brand kit is full ({KIT_MAX_ITEMS} items): ask the user to delete some, or replace an existing item"
     return kit_syntax_ok(js)
+
+
+def top_level_declarations(js):
+    """[{name, kind, text}] for every function / class declared at the top level of `js` (not inside another block or an IIFE).
+    A light scanner: it skips strings and comments and counts brackets; good enough for the pages Claude writes."""
+    out, depth, i, n, pending = [], 0, 0, len(js), None
+    decl = re.compile(r"(?:async\s+)?(?:function\s*\*?\s*(\w+)\s*\(|class\s+(\w+))")
+    while i < n:
+        c = js[i]
+        if js.startswith("//", i):
+            j = js.find("\n", i)
+            i = n if j < 0 else j
+        elif js.startswith("/*", i):
+            j = js.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif c in "'\"`":
+            j = i + 1
+            while j < n and js[j] != c:
+                j += 2 if js[j] == "\\" else 1
+            i = j + 1
+        else:
+            if depth == 0 and pending is None and (c in "fac") and (i == 0 or not (js[i - 1].isalnum() or js[i - 1] in "_$.")):
+                m = decl.match(js, i)
+                if m:
+                    pending = {"name": m.group(1) or m.group(2), "kind": "function" if m.group(1) else "class", "start": i}
+            if c in "{([":
+                depth += 1
+            elif c in "})]":
+                depth = max(0, depth - 1)
+                if c == "}" and depth == 0 and pending:
+                    pending["text"] = js[pending.pop("start"):i + 1]
+                    out.append(pending)
+                    pending = None
+            i += 1
+    return out
+
+
+def page_script(html):
+    """The inline JavaScript of a page (module scripts and plain scripts; not the import map or external files)."""
+    return "\n".join(m.group(2) for m in re.finditer(r"<script\b([^>]*)>(.*?)</script>", html, re.S | re.I)
+                     if "src=" not in m.group(1) and "importmap" not in m.group(1))
+
+
+REUSABLE_NAME = re.compile(r"^(build|make|create)[A-Z_0-9]")
+
+
+def required_pieces(html):
+    """The page's declarations that belong in the brand kit: every top-level build* / make* / create* function, plus every helper
+    or class they use (and those use), in page order."""
+    decls = {d["name"]: d for d in top_level_declarations(page_script(html))}
+    need = {n for n in decls if REUSABLE_NAME.match(n)}
+    stack = list(need)
+    while stack:
+        body = decls[stack.pop()]["text"]
+        for other in decls:
+            if other not in need and re.search(r"(?<![\w$.])" + re.escape(other) + r"(?![\w$])", body):
+                need.add(other)
+                stack.append(other)
+    return [decls[n] for n in decls if n in need]
+
+
+def kit_defined_names(brand_id):
+    """Every function / class name declared in the brand's saved kit items."""
+    return {d["name"] for it in db.get_kit(brand_id) for d in top_level_declarations(it["js"])}
+
+
+def kit_gap(brand_id, html):
+    """Required pieces of the page that the brand kit does not declare yet."""
+    have = kit_defined_names(brand_id)
+    return [d for d in required_pieces(html) if d["name"] not in have]
+
+
+def piece_kind(name):
+    low = name.lower()
+    if re.search(r"mat(s|erial)|palette", low):
+        return "materials"
+    if re.search(r"shopfront|storefront|facade|frontage", low):
+        return "shopfront"
+    if re.search(r"sign|logo|fascia|lightbox", low):
+        return "signage"
+    return "fixture" if name.startswith("build") else "helper"
+
+
+def save_page_pieces(brand_id, html):
+    """Save every missing required piece of the page into the kit, verbatim (one item each, with a note of what else it needs).
+    Returns (saved names, [(name, why not)])."""
+    gap = kit_gap(brand_id, html)
+    names = [d["name"] for d in required_pieces(html)]
+    saved, skipped = [], []
+    for d in gap:
+        uses = sorted(o for o in names if o != d["name"] and re.search(r"(?<![\w$.])" + re.escape(o) + r"(?![\w$])", d["text"]))
+        header = ("// saved automatically from the page" + (f"; also needs: {', '.join(uses)} (they are separate kit items)" if uses else "") + "\n")
+        js, kind = header + d["text"], piece_kind(d["name"])
+        ok, msg = validate_kit_item(brand_id, kind, d["name"], js)
+        if not ok:
+            skipped.append((d["name"], msg))
+            continue
+        db.save_kit_item(brand_id, kind, d["name"], js, f"from the page: {d['name']}", "")
+        saved.append(d["name"])
+    return saved, skipped
+
+
+KIT_GATE_TRIES = 2             # how often check_page withholds its OK for a missing kit; after that it only warns (no endless loop)
 
 
 def write_kit_files(work, items):
@@ -448,10 +553,32 @@ def build_server(work, extents, state):
         ok, msg = await asyncio.get_running_loop().run_in_executor(None, check_html, html, extents)
         state["checks"] += 1
         state["ok"] = ok
-        if ok and not state["kit_saved"] and not state["kit_reminded"]:
-            state["kit_reminded"] = True
-            msg += "\nBefore you finish: save the reusable pieces of this page with save_kit_item (see BRAND KIT in the instructions)."
-        return agent._text(msg if ok else "NOT OK: " + msg)
+        if not ok:
+            return agent._text("NOT OK: " + msg)
+        gap = await asyncio.get_running_loop().run_in_executor(None, kit_gap, state["brand_id"], html)
+        state["kit_missing"] = [d["name"] for d in gap]
+        if gap:
+            names = ", ".join(state["kit_missing"])
+            if state["kit_blocked"] < KIT_GATE_TRIES:
+                state["kit_blocked"] += 1
+                return agent._text(f"KIT INCOMPLETE (the page itself passed the check, measurements: {msg}). These pieces of page.html are not in the "
+                                   f"brand kit yet: {names}. Save them with save_kit_item (standalone, parametric) or call save_page_pieces to save them all "
+                                   "as they are, then call check_page again.")
+            msg += f"\nWARNING: these pieces are still not in the brand kit: {names}."
+        return agent._text(msg)
+
+    @tool("save_page_pieces", "Save every build*/make*/create* function of page.html (and the helpers and classes they use) that is not in the brand kit "
+          "yet, as they are. Use it when you do not want to save each piece by hand.", {})
+    async def save_page_pieces_tool(args):
+        if not page.exists():
+            return agent._text("REJECTED: page.html does not exist yet.")
+        html = page.read_text(encoding="utf-8", errors="replace")
+        saved, skipped = await asyncio.get_running_loop().run_in_executor(None, save_page_pieces, state["brand_id"], html)
+        state["kit_saved"] += len(saved)
+        text = f"saved {len(saved)} piece(s): {', '.join(saved) or 'none'}"
+        if skipped:
+            text += "\nnot saved: " + "; ".join(f"{n} ({why})" for n, why in skipped)
+        return agent._text(text)
 
     @tool("save_kit_item", "Save a reusable standalone three.js piece to the brand kit (reused in the brand's next stores). kind: materials | "
           "signage | shopfront | fixture | helper. role: generic role such as 'wall bay'. block_key: the DXF block it was built for, or ''.",
@@ -475,7 +602,7 @@ def build_server(work, extents, state):
         state["profile_saved"] = True
         return agent._text("saved")
 
-    return create_sdk_mcp_server(SERVER, tools=[check_page, save_kit_item, save_brand_profile])
+    return create_sdk_mcp_server(SERVER, tools=[check_page, save_kit_item, save_page_pieces_tool, save_brand_profile])
 
 
 async def _run(prompt, work, server, emit, cancel, n_new=0, n_old=0, use_web=False):
@@ -561,7 +688,7 @@ def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False):
                       + f"Files in your working folder: plan.json (full geometry, mm), store.dxf (raw)"
                       + (", refs/ (" + ", ".join(p.name for p in refs) + ")" if refs else "") + ". Write the page to page.html.\n"
                       f"{size_text}\n\nINVENTORY:\n" + json.dumps(inventory, separators=(",", ":")))
-            state = {"brand_id": brand_id, "checks": 0, "ok": False, "kit_saved": 0, "kit_reminded": False, "profile_saved": False}
+            state = {"brand_id": brand_id, "checks": 0, "ok": False, "kit_saved": 0, "kit_blocked": 0, "kit_missing": [], "profile_saved": False}
             usage = asyncio.run(_run(prompt, work, build_server(work, extents, state), emit, cancel, len(refs), n_old, use_web))
             if refs and state["profile_saved"] and not cancel.is_set():          # only then is their look safely in the profile
                 images.mark_studied(brand_id, [p.name for p in refs])
@@ -574,13 +701,21 @@ def generate(brand_id, dxf_bytes, filename="", web=False, restudy=False):
             page = work / "page.html"
             if not page.exists():
                 raise RuntimeError("the agent finished without writing page.html")
+            kit_auto = 0
+            if state["ok"]:                      # whatever the agent left out of the kit is saved from the page itself (no extra tokens)
+                saved, skipped = save_page_pieces(brand_id, page.read_text(encoding="utf-8", errors="replace"))
+                kit_auto = len(saved)
+                if saved:
+                    emit({"type": "progress", "message": f"Saved {len(saved)} missing piece(s) from the page into the brand kit: {', '.join(saved)}"})
+                if skipped:
+                    emit({"type": "progress", "kind": "error", "message": "⚠ Not saved to the kit: " + "; ".join(f"{n} ({why})" for n, why in skipped)})
             out = agent.result_path(job_id)
             shutil.copyfile(page, out)
             warning = None if state["ok"] else ("The last version of the page did not pass the automatic check "
                                                  if state["checks"] else "The page was never checked; ") + "(see the run log). It may have mistakes."
             if warning:
                 emit({"type": "progress", "kind": "error", "message": "⚠ " + warning})
-            summary = {"warning": warning, "full": True, "photos_new": len(refs), "web": use_web, "checks": state["checks"], "passed": state["ok"], "kit_saved": state["kit_saved"], "kit_reused": len(kit), **usage, "notes": []}
+            summary = {"warning": warning, "full": True, "photos_new": len(refs), "web": use_web, "checks": state["checks"], "passed": state["ok"], "kit_saved": state["kit_saved"] + kit_auto, "kit_auto": kit_auto, "kit_reused": len(kit), **usage, "notes": []}
             db.update_job(job_id, status="done", reused=0, generated=0, tokens_in=usage["tokens_in"], tokens_out=usage["tokens_out"],
                           cost_usd=usage["cost_usd"], message=json.dumps(summary), finished_at=time.time())
             emit({"type": "result", "url": f"/api/agent/{job_id}/store3d.html", "job_id": job_id, "summary": summary})
