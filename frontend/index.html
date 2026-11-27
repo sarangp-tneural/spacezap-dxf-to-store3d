@@ -74,13 +74,14 @@
   #mused { padding:10px 16px; border-bottom:1px solid var(--line); font-size:12px; } #mused a { color:var(--mint2); cursor:pointer; text-decoration:underline; margin-right:10px; }
   @media (max-width:800px) { #mbody { flex-direction:column; overflow:auto; } #mview { min-height:300px; border-right:0; border-bottom:1px solid var(--line); } }
   #mcode { flex:1; margin:0; padding:14px 16px; overflow:auto; font:12px/1.5 ui-monospace, monospace; background:#fbfcfb; border-radius:0 0 14px 14px; white-space:pre-wrap; word-break:break-word; tab-size:2; }
-  #profile { font-size:12px; } #profile .tag { font-weight:600; margin-bottom:6px; }
+  #profile { font-size:12px; max-height:260px; overflow-y:auto; padding-right:4px; } #profile .tag { font-weight:600; margin-bottom:6px; }
   #profile .sw { display:inline-flex; align-items:center; gap:4px; margin:0 10px 4px 0; color:#5b6f69; }
   #profile .sw i { width:16px; height:16px; border-radius:4px; border:1px solid var(--line); display:inline-block; }
   #profile .notes { white-space:pre-wrap; color:#33423e; margin-top:4px; }
-  #profile form { display:flex; flex-direction:column; gap:6px; } #profile label { margin:0; font-size:11px; color:#5b6f69; }
+  #profile form { display:flex; flex-direction:column; gap:6px; } #profile label { margin:0; font-size:11px; color:#5b6f69; display:flex; flex-direction:column; gap:3px; }
   #profile .cols { display:grid; grid-template-columns:1fr 1fr; gap:6px; } #profile input[type=color] { width:100%; height:30px; padding:0; border:1px solid var(--line); border-radius:6px; }
-  #profile textarea { min-height:70px; font:inherit; }
+  #profile textarea { width:100%; box-sizing:border-box; min-height:120px; padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; line-height:1.4; background:#fff; resize:vertical; }
+  #profile input[type=text]:focus, #profile textarea:focus { outline:2px solid var(--accent, #2a8f73); outline-offset:-1px; }
   #photos { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
   #photos .ph { position:relative; aspect-ratio:1; border-radius:8px; overflow:hidden; border:1px solid var(--line); background:#fff; }
   #photos .ph img { width:100%; height:100%; object-fit:cover; display:block; cursor:zoom-in; }
@@ -109,6 +110,12 @@
   <section>
     <h2>Brand profile <button id="profedit" type="button" class="ghost" style="float:right;padding:1px 8px;font-size:11px">Edit</button></h2>
     <div id="profile"><div class="empty" style="color:#8a9a95;font-size:12px">Choose a brand.</div></div>
+    <div id="profgenbox" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12px">
+      <label style="display:flex;gap:6px;align-items:center;margin:0 0 6px;color:#5b6f69">
+        <input type="checkbox" id="profweb" checked> Also search the web for this brand (text only)</label>
+      <button id="profgen" type="button" class="ghost" style="width:100%" title="Needs no DXF and builds no 3D page">Generate profile</button>
+      <div id="profhint" class="muted" style="font-size:11px;margin-top:4px"></div>
+    </div>
   </section>
   <section>
     <h2>Store plan</h2>

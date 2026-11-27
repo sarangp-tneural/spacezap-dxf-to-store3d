@@ -39,7 +39,7 @@ function progress(ev) {
 }
 let aborter = null, cancelled = false;
 function setBusy(on) { busy = on; if ($('go')) $('go').disabled = on; if ($('research')) $('research').disabled = on;
-  $('full').disabled = on; $('cancel').classList.toggle('hidden', !on); $('cancel').disabled = false; }
+  $('full').disabled = on; $('profgen').disabled = on; $('cancel').classList.toggle('hidden', !on); $('cancel').disabled = false; }
 $('cancel').onclick = () => { if (!aborter) return; cancelled = true; $('cancel').disabled = true; say('Cancelling…'); aborter.abort(); };
 function fmt(n) { return n >= 1000 ? (n / 1000).toFixed(1) + 'K' : String(n); }
 
@@ -59,16 +59,25 @@ function onBrand() {
   const other = $('brand').value === OTHER;
   $('other').classList.toggle('hidden', !other);
   if (!other) { try { localStorage.setItem(BRAND_KEY, $('brand').value); } catch {} }
-  if (other) { renderProfile({}); $('photos').innerHTML = '<div class="empty" style="color:#8a9a95;font-size:12px">The brand is created when you add photos or generate.</div>'; }
+  if (other) { lastImages = 0; profHint(); renderProfile({}); $('photos').innerHTML = '<div class="empty" style="color:#8a9a95;font-size:12px">The brand is created when you add photos or generate.</div>'; }
   else loadPhotos($('brand').value);
   if (other) { $('lib').innerHTML = '<div class="empty">A new brand starts with an empty kit. It is saved when you add photos or run Full quality.</div>'; return; }
   loadLibrary($('brand').value); loadPlans($('brand').value); loadRuns($('brand').value);
 }
 
+let lastImages = 0;
+function profHint() {       // says exactly what Generate profile will use, so nothing depends on the Full quality options
+  const n = lastImages || 0, web = $('profweb').checked || !n;
+  $('profweb').disabled = !n;
+  if (!n) $('profweb').checked = true;
+  $('profhint').textContent = 'Will use: ' + [n ? `${n} photo${n === 1 ? '' : 's'} (all, even ones studied before)` : '', web ? 'web search' : ''].filter(Boolean).join(' + ')
+    + (n ? '' : ' (no photos added yet)') + '. Replaces the notes with a fresh, merged summary.';
+}          // how many photos the selected brand has (the Generate profile button uses it)
 async function loadPhotos(id) {
   const r = await fetch(`/api/brands/${encodeURIComponent(id)}/images`);
   if (!r.ok) return;
   const { images, max } = await r.json();
+  lastImages = images.length; profHint();
   $('photos').innerHTML = images.length ? images.map(i =>
     `<div class="ph"><img src="${esc(i.url)}" alt="${esc(i.name)}" title="${esc(i.name)}${i.studied ? ' (studied: its look is in the brand profile)' : ' (new: will be studied on the next run)'}" loading="lazy" data-full="${esc(i.url)}">` +
     (i.studied ? '<span class="tick">✓ studied</span>' : '') +
@@ -143,7 +152,7 @@ async function loadRuns(id) {
   if (!r.ok) return;
   const { runs } = await r.json();
   $('runs').innerHTML = runs.length ? runs.map(x =>
-    `<div class="item"><span>${x.mode === 'research' ? 'Research' : esc(x.filename || 'Generate')} <span class="k">· ${x.status}${x.tokens_out ? ' · ' + fmt(x.tokens_out) + ' tok · $' + x.cost_usd.toFixed(2) : ''}</span></span>` +
+    `<div class="item"><span>${x.mode === 'research' ? 'Research' : x.mode === 'profile' ? 'Brand profile' : esc(x.filename || 'Generate')} <span class="k">· ${x.status}${x.tokens_out ? ' · ' + fmt(x.tokens_out) + ' tok · $' + x.cost_usd.toFixed(2) : ''}</span></span>` +
     `<span class="acts"><a data-log="${x.id}" data-t="${esc(x.filename || x.mode)}">log (${x.events})</a><a class="rdel" data-del-run="${x.id}" data-fin="${x.mode === 'generate' && x.status === 'done' ? 1 : 0}" title="Delete this log (saved plans are kept)">delete</a></span></div>`).join('')
     : '<div style="color:#8a9a95;font-size:12px">No runs yet.</div>';
 }
@@ -206,10 +215,12 @@ function renderProfile(p) {
 $('profedit').onclick = () => {
   if ($('brand').value === OTHER || busy) return;
   const p = profileCache;
+  const curName = $('brand').selectedOptions[0]?.textContent.replace(/ \(\d+ fixtures?\)$/, '') || '';
   $('profile').innerHTML = '<form id="profform">' +
-    `<label>Tagline<input name="tagline" maxlength="200" value="${esc(p.tagline || '')}"></label>` +
+    `<label>Brand name<input type="text" name="bname" maxlength="80" required value="${esc(curName)}"></label>` +
+    `<label>Tagline<input type="text" name="tagline" maxlength="200" value="${esc(p.tagline || '')}"></label>` +
     '<div class="cols">' + COLOURS.map(([g, k, l]) => { const v = (p[g] || {})[k] || ''; return `<label>${l}<input type="color" data-g="${g}" data-k="${k}" value="${v || '#cccccc'}"></label>`; }).join('') + '</div>' +
-    `<label>Notes<textarea name="notes" maxlength="2000">${esc(p.notes || '')}</textarea></label>` +
+    `<label>Notes<textarea name="notes" maxlength="4000">${esc(p.notes || '')}</textarea></label>` +
     '<div class="row" style="margin-top:2px"><button type="submit">Save</button><button type="button" id="profcancel" class="ghost">Cancel</button></div></form>';
   document.querySelectorAll('#profform input[type=color]').forEach(i => i.addEventListener('input', () => { i.dataset.touched = '1'; }));
   $('profcancel').onclick = () => renderProfile(profileCache);
@@ -221,10 +232,16 @@ $('profedit').onclick = () => {
       if (!body[i.dataset.g]) body[i.dataset.g] = {};
       body[i.dataset.g][i.dataset.k] = i.value;
     });
-    const r = await fetch(`/api/brands/${encodeURIComponent($('brand').value)}/profile`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const id = $('brand').value, newName = e.target.bname.value.trim();
+    if (newName && newName !== curName) {
+      const rn = await fetch(`/api/brands/${encodeURIComponent(id)}/name`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: newName }) });
+      if (!rn.ok) return say((await rn.json()).error?.message || 'could not rename the brand', true);
+    }
+    const r = await fetch(`/api/brands/${encodeURIComponent(id)}/profile`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json();
     if (!r.ok) return say(j.error?.message || 'could not save the profile', true);
     renderProfile(j.profile); say('Brand profile saved.');
+    if (newName && newName !== curName) loadBrands(id);          // refresh the dropdown with the new name
   };
 };
 
@@ -348,6 +365,26 @@ if ($('research')) $('research').onclick = async () => {
       if (ev.type === 'error') say(ev.message, true);
       if (ev.type === 'research_done') {
         const s = ev.summary; say(`Saved ${s.components.length} components · ${fmt(s.tokens_out)} output tokens · $${s.cost_usd.toFixed(2)}`);
+        loadBrands(brandId); loadRuns(brandId);
+      }
+    });
+  } catch (e) { if (cancelled) { say('Cancelled. The agent stops shortly; nothing was saved from this run.'); logLine('error', 'cancelled by you'); } else say(e.message, true); }
+  finally { setBusy(false); aborter = null; if (cancelled) { const id = $('brand').value; if (id) setTimeout(() => loadRuns(id), 1500); } }
+};
+
+$('profweb').onchange = profHint;
+$('profgen').onclick = async () => {
+  if (busy) return;
+  const photos = (lastImages || 0) > 0, web = $('profweb').checked || !photos;       // no photos: the web is the only source
+  setBusy(true); clearLog('this run'); $('logbox').open = true; say('Generating the brand profile…');
+  try {
+    const brandId = await resolveBrand(); if (!brandId) return;
+    await stream(`/api/brands/${encodeURIComponent(brandId)}/profile/generate?web=${web}&photos=${photos}`, { method: 'POST' }, ev => {
+      if (ev.type === 'progress') progress(ev);
+      if (ev.type === 'error') say(ev.message, true);
+      if (ev.type === 'profile_done') {
+        const s = ev.summary; renderProfile(ev.profile);
+        say(s.saved ? `Brand profile saved · ${fmt(s.tokens_out)} output tokens · $${s.cost_usd.toFixed(2)}` : 'No profile was saved.', !s.saved);
         loadBrands(brandId); loadRuns(brandId);
       }
     });

@@ -106,6 +106,15 @@ def create_brand(name):
     return get_brand(brand_id)
 
 
+def rename_brand(brand_id, name):
+    """Change the display name only. The id (and so the kit, fixtures, photos and plans) stays the same."""
+    name = re.sub(r"\s+", " ", str(name)).strip()[:80]
+    if not name:
+        raise ValueError("a brand needs a name")
+    _run("UPDATE brands SET name = ? WHERE id = ?", (name, brand_id))
+    return get_brand(brand_id)
+
+
 def save_profile(brand_id, profile):
     _run("UPDATE brands SET profile_json = ? WHERE id = ?", (json.dumps(profile), brand_id))
 
@@ -115,11 +124,13 @@ def merge_profile(brand_id, new):
     if not isinstance(new, dict):
         raise ValueError("the profile must be a JSON object")
     clean = dict(new)
-    for key, limit in (("tagline", 200), ("notes", 2000)):
+    for key, limit in (("tagline", 200), ("notes", 4000)):
         if key in clean:
             if not isinstance(clean[key], str):
                 raise ValueError(f"{key} must be text")
-            clean[key] = clean[key].strip()[:limit]
+            clean[key] = clean[key].strip()
+            if len(clean[key]) > limit:       # never cut silently: the agent must shorten it itself
+                raise ValueError(f"{key} is {len(clean[key])} characters; the limit is {limit}. Shorten it and save again")
     for key, fields in (("palette", ("accent", "accent2")), ("sign", ("fg", "bg"))):
         if key in clean:
             if not isinstance(clean[key], dict):

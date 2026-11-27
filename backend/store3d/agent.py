@@ -351,6 +351,76 @@ def generate(brand_id, dxf_bytes, filename=""):
     return _stream(work)
 
 
+PROFILE_SYSTEM = """You build a retail brand's style profile for a 3D store visualiser. Use the user's reference photos (Read each file) as the
+source of truth for how the stores look, and WebSearch / WebFetch for text about the brand's store concept (never look for or
+download images; 2-4 searches, then stop). Save the result ONCE with save_brand_profile. Be specific and concrete: name exact
+colours, materials, finishes, shapes and proportions, so another designer could rebuild the look without seeing the photos."""
+
+PROFILE_NOTES = ("Write only about how the brand's stores look: no sources, URLs, citations, or remarks about how you found things. notes = a detailed summary, at most 3500 characters (count them; longer is rejected), under these headings: Overall concept, Materials, Floor, Walls, "
+                 "Ceiling and lighting, Fixtures, Shopfront and signage, Merchandise and display, Colours.")
+
+
+def build_profile_server(brand_id, state):
+    from claude_agent_sdk import create_sdk_mcp_server, tool
+
+    @tool("save_brand_profile", "Save the brand profile JSON: {tagline, palette:{accent,accent2}, sign:{fg,bg}, notes}; colours are #rrggbb. "
+                                "Replaces the saved notes; merges the rest.", {"profile_json": str})
+    async def save_brand_profile(args):
+        try:
+            db.merge_profile(brand_id, json.loads(args["profile_json"]))
+        except (ValueError, TypeError) as err:
+            return _text(f"REJECTED: {err}")
+        state["saved"] = True
+        return _text("saved")
+
+    return create_sdk_mcp_server("profile", tools=[save_brand_profile])
+
+
+def generate_profile(brand_id, web=True, photos=True):
+    """Events for 'Generate profile': the agent studies ALL the brand's photos and/or reads about it on the web (text only) and saves
+    the brand profile (tagline, colours, detailed notes). No DXF and no 3D page. Streams progress, then profile_done."""
+    job_id = db.new_job_id()
+    db.create_job(job_id, brand_id, "profile")
+
+    def work(emit, cancel):
+        emit = recorder(job_id, emit)
+        brand = db.get_brand(brand_id)
+        refs = images.prepared(brand_id) if photos else []
+        if not refs and not web:
+            emit({"type": "error", "message": "Nothing to learn from: add photos or tick the web search."})
+            db.update_job(job_id, status="error", message="no photos and no web")
+            return
+        emit({"type": "progress", "message": f"Profile for {brand['name']}: {len(refs)} photo(s), web search {'on' if web else 'off'}"})
+        parts = [f"Brand: {brand['name']}."]
+        if refs:
+            parts.append(f"Read EVERY one of these reference photos of the brand's stores and describe what you see: " + ", ".join(str(p) for p in refs) + ".")
+        else:
+            parts.append("There are no photos.")
+        parts.append("Search the web for the brand's store concept (text only)." if web else "Do not search the web.")
+        old = brand["profile"]
+        if old.get("notes"):
+            parts.append("Existing notes (keep what is still right, merge in what you learn): " + old["notes"])
+        parts.append(f"Then call save_brand_profile once with tagline, palette {{accent, accent2}}, sign {{fg, bg}} (the shopfront sign's "
+                     f"text and background colours) and {PROFILE_NOTES}")
+        state = {"saved": False}
+        server = build_profile_server(brand_id, state)
+        builtin = (("WebSearch", "WebFetch") if web else ()) + (("Read",) if refs else ())
+        usage = asyncio.run(_run_agent(" ".join(parts), server, emit, cancel, system=PROFILE_SYSTEM, server_name="profile",
+                                       builtin=builtin, max_turns=30, budget=1.5))
+        if refs and state["saved"] and not cancel.is_set():
+            images.mark_studied(brand_id, [p.name for p in refs])
+            emit({"type": "progress", "message": f"{len(refs)} photo(s) studied and saved in the brand profile"})
+        status = "cancelled" if cancel.is_set() else ("done" if state["saved"] else "error")
+        summary = {"saved": state["saved"], "photos": len(refs), "web": web, **usage}
+        db.update_job(job_id, status=status, tokens_in=usage["tokens_in"], tokens_out=usage["tokens_out"], cost_usd=usage["cost_usd"],
+                      message=json.dumps(summary), finished_at=time.time())
+        if not state["saved"] and not cancel.is_set():
+            emit({"type": "error", "message": "The agent did not save a profile; nothing changed."})
+        emit({"type": "profile_done", "job_id": job_id, "summary": summary, "profile": db.get_brand(brand_id)["profile"]})
+
+    return _stream(work)
+
+
 def research(brand_id):
     """Events for 'Research brand': the agent reads about the brand on the web (text search only, no image search) and studies the
     brand's saved reference photos (uploaded by the user), if any, then saves its profile + components."""

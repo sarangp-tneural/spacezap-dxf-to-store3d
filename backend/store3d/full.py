@@ -94,7 +94,8 @@ WEB_TEXT = ("Use WebSearch / WebFetch to read ABOUT the brand (text only: store 
             "styles, merchandise); do not search for or download images. A few searches are enough; do not loop.")
 NO_WEB = "You have no web access: the saved brand notes, the brand kit and the photos are what you have."
 NOTES_RULE = ("Save what you learned about the look with save_brand_profile (notes = the FULL merged text, replacing the old notes, "
-              "at most 1800 characters, under these headings: Materials, Floor, Ceiling and lighting, Fixtures, Signage, Merchandise). "
+              "at most 3500 characters (longer is rejected), no sources, URLs or remarks about how you found things, detailed and specific (name the colours, materials, finishes, dimensions and shapes), under these headings: "
+              "Overall concept, Materials, Floor, Walls, Ceiling and lighting, Fixtures, Shopfront and signage, Merchandise and display, Colours). "
               "Later runs rely on those notes and will not look at these photos again.")
 STUDIED_NOTE = ("Photos studied in earlier runs are already summarised in the saved brand notes: do not ask for them again.")
 

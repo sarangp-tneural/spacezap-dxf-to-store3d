@@ -234,6 +234,17 @@ def create_router(config=None, client=None):
         from . import db
         return {"deleted": db.delete_kit_item(brand_id, item_id) > 0}
 
+    @router.put("/brands/{brand_id}/name")
+    def brand_rename(brand_id: str, body: dict = Body(...)):
+        """Rename a brand (display name only; its id, kit, photos and plans are untouched)."""
+        from . import db
+        if db.get_brand(brand_id) is None:
+            return error(404, "not_found", "no such brand")
+        try:
+            return {"name": db.rename_brand(brand_id, body.get("name", ""))["name"]}
+        except ValueError as err:
+            return error(400, "bad_name", str(err))
+
     @router.put("/brands/{brand_id}/profile")
     def profile_put(brand_id: str, profile: dict = Body(...)):
         """Merge validated fields (tagline, notes, palette, sign, sections) into the brand profile. Returns the new profile."""
@@ -291,6 +302,14 @@ def create_router(config=None, client=None):
     def component_delete(component_id: int):
         from . import db
         return {"deleted": db.delete_component(component_id)}
+
+    @router.post("/brands/{brand_id}/profile/generate")
+    def profile_generate(brand_id: str, web: bool = True, photos: bool = True):
+        """Agent studies the brand's photos and/or reads about it on the web (text only) and saves the brand profile. Streams NDJSON."""
+        from . import agent, db
+        if db.get_brand(brand_id) is None:
+            return error(404, "not_found", "no such brand")
+        return StreamingResponse((json.dumps(e) + "\n" for e in agent.generate_profile(brand_id, web, photos)), media_type="application/x-ndjson")
 
     @router.post("/brands/{brand_id}/research")
     def brand_research(brand_id: str):
