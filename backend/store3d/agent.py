@@ -92,16 +92,16 @@ def result_path(job_id):
 
 
 def delete_plan(job_id):
-    """Delete a saved plan: its database row, log and the job folder (DXF + page). Returns True if it existed."""
+    """Delete a saved plan's files (DXF + page). The run row and its log are kept; the plan drops out of the
+    plans list because its page is gone. Returns True if there was anything to delete."""
     import shutil
     if not re.fullmatch(r"[0-9a-f]{12}", job_id):
         return False
-    existed = db.delete_job(job_id) > 0
     folder = JOBS_DIR / job_id
-    if folder.is_dir():
-        shutil.rmtree(folder, ignore_errors=True)
-        existed = True
-    return existed
+    if not folder.is_dir():
+        return False
+    shutil.rmtree(folder, ignore_errors=True)
+    return True
 
 
 def _text(msg):

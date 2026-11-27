@@ -310,7 +310,7 @@ def create_router(config=None, client=None):
 
     @router.delete("/plans/{job_id}")
     def plan_delete(job_id: str):
-        """Delete a saved 3D plan (page, DXF copy and log). The brand's fixtures are untouched."""
+        """Delete a saved 3D plan (page and DXF copy). The run's log is kept; the brand's fixtures are untouched."""
         from . import agent
         return {"deleted": agent.delete_plan(job_id)} if agent.result_path(job_id) else error(400, "bad_id", "not a plan id")
 
